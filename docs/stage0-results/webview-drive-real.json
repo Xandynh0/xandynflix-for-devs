@@ -1,0 +1,94 @@
+{
+  "audio_decoded_bytes": 3440312,
+  "audio_tracks": null,
+  "bitrate_mbps": 1.8020769748964165,
+  "canplay_ms": 811,
+  "config": {
+    "playSeconds": 30,
+    "rate": 4,
+    "seeks": 8
+  },
+  "consumption": {
+    "buffer_ahead_after_pause_s": 72.3,
+    "buffer_ahead_s_after": 72.3,
+    "buffer_ahead_s_before": 2.2,
+    "downloaded_mb": 35.1,
+    "expected_mb": 40.8,
+    "file_mb": 376,
+    "rate": 4,
+    "ratio": 0.86,
+    "stalls": 0,
+    "upstream_after_pause_check": null,
+    "upstream_after_pause_mb": 0,
+    "watched_s": 119.8
+  },
+  "contentType": "video/mp4",
+  "decoded_frames_start": 49,
+  "duration_s": 1750.441667,
+  "events": {},
+  "final_stats": {
+    "cache_hit_bytes": 11370496,
+    "cache_written_bytes": 100663296,
+    "client_cancels": 10,
+    "client_requests": 11,
+    "errors": 0,
+    "served_bytes": 112250858,
+    "upstream_bytes": 110219242,
+    "upstream_requests": 10,
+    "upstream_resumes": 0
+  },
+  "metadata_ms": 749,
+  "ok": true,
+  "playback_quality": {
+    "dropped": 1743,
+    "total": 4288
+  },
+  "playing_ms": 811,
+  "resolution": "1280x720",
+  "seek_ready_max_ms": 1023,
+  "seek_ready_median_ms": 800,
+  "seeks": [
+    {
+      "ready_ms": 800,
+      "seeked_ms": 800,
+      "target_s": 1100
+    },
+    {
+      "ready_ms": 937,
+      "seeked_ms": 937,
+      "target_s": 1242
+    },
+    {
+      "ready_ms": 775,
+      "seeked_ms": 775,
+      "target_s": 1031
+    },
+    {
+      "ready_ms": 13,
+      "seeked_ms": 13,
+      "target_s": 1240
+    },
+    {
+      "ready_ms": 790,
+      "seeked_ms": 790,
+      "target_s": 900
+    },
+    {
+      "ready_ms": 1023,
+      "seeked_ms": 1023,
+      "target_s": 452
+    },
+    {
+      "ready_ms": 800,
+      "seeked_ms": 800,
+      "target_s": 440
+    },
+    {
+      "ready_ms": 974,
+      "seeked_ms": 974,
+      "target_s": 740
+    }
+  ],
+  "size": 394303828,
+  "video_decoded_bytes": 29677452
+}

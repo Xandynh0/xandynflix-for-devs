@@ -1,0 +1,16 @@
+[package]
+name = "harness"
+version = "0.1.0"
+edition = "2021"
+description = "Etapa 0: valida o player HTML5 do WebView2 contra o proxy de streaming"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+estudos-core = { path = "../core" }
+tauri = { version = "2", features = [] }
+serde_json.workspace = true
+serde.workspace = true
+anyhow.workspace = true
+tokio.workspace = true

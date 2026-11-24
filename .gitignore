@@ -1,0 +1,16 @@
+target/
+*.secret.json
+client_secret*.json
+stage0-out/
+# Gerados pelo tauri-build
+crates/harness/gen/
+src-tauri/gen/
+# Frontend
+node_modules/
+dist/
+!crates/harness/dist/
+# Dados locais / credenciais
+*.db
+*.db-wal
+*.db-shm
+.env*

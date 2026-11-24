@@ -1,0 +1,66 @@
+{
+  "checks": [
+    {
+      "goal": "206, 1000 bytes, Content-Range correto",
+      "measured": "206, 1000 bytes, Content-Range: bytes 1000-1999/394303828, 497 ms",
+      "pass": true
+    },
+    {
+      "goal": "< 2000 ms",
+      "measured": "1110 ms (1º MB: TTFB 774 ms / 1110 ms; 4 MB em 1377 ms)",
+      "pass": true
+    },
+    {
+      "goal": "< 200 ms e 0 bytes novos do Drive",
+      "measured": "4 ms — 0 bytes do Drive",
+      "pass": true
+    },
+    {
+      "goal": "mediana < 1500 ms",
+      "measured": "mediana 991 ms / máx 1119 ms",
+      "pass": true
+    },
+    {
+      "goal": "0 bytes baixados após o abandono; sobra por seek < 8 MB",
+      "measured": "0 bytes após abandono; seeks: 19.2 MB baixados para 10.1 MB entregues (0.9 MB/seek de sobra); cancelamentos: 12",
+      "pass": true
+    },
+    {
+      "goal": "baixado ≤ consumido + 8 MB (arquivo tem 376 MB)",
+      "measured": "consumido 128.9 MB, baixado 130.1 MB; vazão 9.8 MB/s (~46x tempo real)",
+      "pass": true
+    },
+    {
+      "goal": "disco ≤ 32 MB após ler 96 MB; reler trecho recente sem baixar; limpar = 0",
+      "measured": "disco 32.0 MB; releitura baixou 0.0 MB (hits 14.8 MB); após limpar 0 bytes",
+      "pass": true
+    },
+    {
+      "goal": "renova sozinho e continua (206)",
+      "measured": "HTTP 206 em 1892 ms (foi ao Drive: sim)",
+      "pass": true
+    },
+    {
+      "goal": "404 nos dois casos",
+      "measured": "chave errada: 404; Host forjado: 404",
+      "pass": true
+    }
+  ],
+  "file": {
+    "bitrate_mbps": 1.8021734100875941,
+    "duration_s": 1750.348,
+    "size": 394303828
+  },
+  "probe": {
+    "audio_codecs": [
+      "mp4a"
+    ],
+    "container": "mp4",
+    "fragmented": false,
+    "moov_at_end": false,
+    "moov_bytes": 1035223,
+    "note": null,
+    "playback": "native",
+    "video_codec": "avc1"
+  }
+}

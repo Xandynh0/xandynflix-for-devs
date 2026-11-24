@@ -1,0 +1,18 @@
+{
+  "pastas": 505,
+  "arquivos": 1614,
+  "bytes_total": 80408715830,
+  "videos": 1613,
+  "playback": {
+    "native": 1613
+  },
+  "codecs": {
+    "mp4/avc1/mp4a": 1613
+  },
+  "moov_no_fim": 0,
+  "profundidade_videos": {
+    "3": 1613
+  },
+  "can_download_false": 0,
+  "tempo_varredura_s": 1020.4
+}
