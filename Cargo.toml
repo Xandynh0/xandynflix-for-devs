@@ -13,3 +13,11 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 futures-util = "0.3"
 bytes = "1"
+
+# Depuração enxuta em desenvolvimento: arquivo/linha nos erros do nosso código,
+# sem símbolos de depuração das dependências. Não afeta builds de release.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
