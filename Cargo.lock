@@ -1047,6 +1047,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "estudos-sync"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-stream",
+ "axum",
+ "bytes",
+ "estudos-core",
+ "estudos-store",
+ "futures-util",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "fallible-iterator"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3856,12 +3876,15 @@ dependencies = [
  "bytes",
  "clap",
  "estudos-core",
+ "estudos-store",
+ "estudos-sync",
  "futures-util",
  "rand 0.8.8",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
  "tracing",
  "tracing-subscriber",
 ]
@@ -5602,6 +5625,7 @@ dependencies = [
  "anyhow",
  "estudos-core",
  "estudos-store",
+ "estudos-sync",
  "serde",
  "serde_json",
  "tauri",
@@ -5609,6 +5633,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-util",
  "tracing",
  "tracing-subscriber",
 ]

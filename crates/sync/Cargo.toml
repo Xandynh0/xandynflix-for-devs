@@ -1,0 +1,23 @@
+[package]
+name = "estudos-sync"
+version = "0.1.0"
+edition = "2021"
+description = "Sincronização somente leitura da biblioteca no Google Drive para o catálogo local"
+
+[dependencies]
+estudos-core = { path = "../core" }
+estudos-store = { path = "../store" }
+anyhow.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+serde.workspace = true
+tracing.workspace = true
+futures-util.workspace = true
+tokio-util = "0.7"
+
+[dev-dependencies]
+axum = "0.8"
+serde_json.workspace = true
+rand = "0.8"
+bytes.workspace = true
+async-stream = "0.3"

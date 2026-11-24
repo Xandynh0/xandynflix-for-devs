@@ -5,6 +5,7 @@ import { Notice, Surface } from "../../components/ui/Surface";
 import { formatBytes, percent } from "../../lib/format";
 import { api, toAppError } from "../../lib/ipc";
 import { useAuthStatus, useLogout, useReconnect } from "../auth/useAuth";
+import { LibrarySection } from "../library/LibrarySection";
 
 const GB = 1024 ** 3;
 export const CACHE_OPTIONS = [0, 1, 2, 5, 10, 20, 50].map((g) => g * GB);
@@ -15,6 +16,7 @@ export function SettingsPage() {
       <h1 className="text-3xl font-extrabold tracking-[-0.03em]">Configurações</h1>
       <div className="mt-8 space-y-6">
         <AccountSection />
+        <LibrarySection />
         <StorageSection />
         <AboutSection />
       </div>
@@ -74,8 +76,8 @@ function AccountSection() {
       </div>
       {confirming && (
         <p className="mt-4 text-sm text-fg-subtle">
-          A credencial será removida deste computador e o cache de vídeo será limpo. Seus arquivos no Drive não são
-          afetados.
+          A credencial será removida deste computador, uma sincronização em andamento será cancelada e o cache de vídeo
+          será limpo. Seus arquivos no Drive não são afetados.
         </p>
       )}
       {logout.error && (

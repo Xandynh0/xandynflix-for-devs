@@ -10,7 +10,7 @@ fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "warn,xandynflix=info,estudos_core=info,estudos_store=info".into()),
+                .unwrap_or_else(|_| "warn,xandynflix=info,estudos_core=info,estudos_store=info,estudos_sync=info".into()),
         )
         .with_target(false)
         .init();
@@ -35,6 +35,13 @@ fn main() {
             commands::auth::auth_login,
             commands::auth::auth_cancel_login,
             commands::auth::auth_logout,
+            commands::library::library_get,
+            commands::library::library_browse,
+            commands::library::library_set_root,
+            commands::library::library_folders,
+            commands::library::sync_history,
+            commands::library::sync_start,
+            commands::library::sync_cancel,
             commands::settings::settings_get,
             commands::settings::settings_set_cache_limit,
             commands::settings::cache_usage,

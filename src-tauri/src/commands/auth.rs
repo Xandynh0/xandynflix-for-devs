@@ -67,6 +67,7 @@ pub fn auth_cancel_login(state: State<'_, AppState>) {
 /// conta e limpa o cache de vídeo (que pertence a essa conta).
 #[tauri::command]
 pub async fn auth_logout(state: State<'_, AppState>) -> CmdResult<AuthStatus> {
+    state.cancel_sync_and_wait().await;
     state.disconnect().await;
     auth::logout().map_err(|e| CmdError::new("keyring", format!("{e:#}")))?;
     state.store.delete_setting(keys::ACCOUNT)?;

@@ -16,7 +16,13 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 /// Migrações em ordem. Nunca editar/remover uma entrada já distribuída: só acrescentar.
-pub const MIGRATIONS: &[(&str, &str)] = &[("init", include_str!("migrations/0001_init.sql"))];
+pub const MIGRATIONS: &[(&str, &str)] = &[
+    ("init", include_str!("migrations/0001_init.sql")),
+    ("catalog", include_str!("migrations/0002_catalog.sql")),
+];
+
+pub mod catalog;
+pub use catalog::{CatalogItem, CommitRequest, CommitStats, FolderSummary, Root, SyncRun, SyncState, Totals};
 
 pub fn latest_version() -> u32 {
     MIGRATIONS.len() as u32
@@ -88,7 +94,7 @@ impl Store {
         &self.path
     }
 
-    fn conn(&self) -> MutexGuard<'_, Connection> {
+    pub(crate) fn conn(&self) -> MutexGuard<'_, Connection> {
         // Um painel que entrou em pânico segurando o lock não deve derrubar o app.
         self.conn.lock().unwrap_or_else(|e| e.into_inner())
     }

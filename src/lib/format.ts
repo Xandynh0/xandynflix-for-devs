@@ -25,3 +25,46 @@ export function percent(part: number, total: number): number {
   if (total <= 0) return 0;
   return Math.max(0, Math.min(100, (part / total) * 100));
 }
+
+/** 3_725_000 ms → "1 h 2 min"; < 1 min → "< 1 min". */
+export function formatDuration(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return "0 min";
+  const totalMin = Math.floor(ms / 60_000);
+  if (totalMin < 1) return "< 1 min";
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** Segundos com uma casa: 3900 → "3,9 s". */
+export function formatSeconds(ms: number): string {
+  return `${(ms / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+}
+
+export function formatNumber(n: number): string {
+  return n.toLocaleString("pt-BR");
+}
+
+/** Data/hora local curta: "24/11/2026 21:30". */
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+/** "agora mesmo", "há 5 min", "há 3 h", "há 2 dias". */
+export function formatRelative(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return "nunca";
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "—";
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  if (s < 45) return "agora mesmo";
+  const min = Math.round(s / 60);
+  if (min < 60) return `há ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "há 1 dia" : `há ${d} dias`;
+}

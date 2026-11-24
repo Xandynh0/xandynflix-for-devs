@@ -20,7 +20,7 @@ describe("fluxo de autenticação e configurações", () => {
 
     // Login concluído → início do app
     fireEvent.click(screen.getByRole("button", { name: "Conectar com Google" }));
-    expect(await screen.findByText("Sua biblioteca está quase pronta.", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText("Escolha a pasta da sua biblioteca.", {}, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByText("Olá, Conta")).toBeInTheDocument();
 
     // Configurações: conta e cache

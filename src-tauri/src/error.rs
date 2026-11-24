@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 pub struct CmdError {
     /// Código estável para a interface decidir o que mostrar.
     pub code: &'static str,

@@ -31,3 +31,26 @@ describe("percent", () => {
     expect(percent(1, 0)).toBe(0);
   });
 });
+
+import { formatDuration, formatRelative, formatSeconds } from "./format";
+
+describe("formatDuration / formatRelative / formatSeconds", () => {
+  it("formata durações", () => {
+    expect(formatDuration(0)).toBe("0 min");
+    expect(formatDuration(30_000)).toBe("< 1 min");
+    expect(formatDuration(45 * 60_000)).toBe("45 min");
+    expect(formatDuration(3_600_000)).toBe("1 h");
+    expect(formatDuration(239.2 * 3_600_000)).toBe("239 h 12 min");
+  });
+  it("formata tempo relativo", () => {
+    const now = Date.parse("2026-11-24T12:00:00Z");
+    expect(formatRelative(null, now)).toBe("nunca");
+    expect(formatRelative("2026-11-24T11:59:50Z", now)).toBe("agora mesmo");
+    expect(formatRelative("2026-11-24T11:55:00Z", now)).toBe("há 5 min");
+    expect(formatRelative("2026-11-24T09:00:00Z", now)).toBe("há 3 h");
+    expect(formatRelative("2026-11-22T12:00:00Z", now)).toBe("há 2 dias");
+  });
+  it("formata segundos", () => {
+    expect(formatSeconds(3900)).toBe("3,9 s");
+  });
+});

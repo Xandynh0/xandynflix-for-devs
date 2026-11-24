@@ -3,6 +3,7 @@ import { Button } from "../components/ui/Button";
 import { CloudOffIcon, HomeIcon, SettingsIcon } from "../components/ui/icons";
 import { Wordmark } from "../components/ui/Wordmark";
 import { useAuthStatus, useReconnect } from "../features/auth/useAuth";
+import { useSyncEvents } from "../features/library/useLibrary";
 import { initials } from "../lib/format";
 
 const nav = [
@@ -15,6 +16,7 @@ export function AppShell() {
   const account = data?.state === "signed_in" ? data.account : null;
   const offline = data?.state === "signed_in" && data.offline;
   const reconnect = useReconnect();
+  useSyncEvents();
 
   return (
     <div className="grid h-full grid-cols-[232px_1fr] bg-canvas">

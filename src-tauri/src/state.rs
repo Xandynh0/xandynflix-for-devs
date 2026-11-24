@@ -26,8 +26,6 @@ pub struct Account {
 }
 
 pub struct Session {
-    /// Cliente autenticado; consumido pela sincronização do catálogo (Etapa 2).
-    #[allow(dead_code)]
     pub drive: DriveClient,
     pub proxy: ProxyHandle,
     pub account: Account,
@@ -44,6 +42,12 @@ pub enum AuthStatus {
     SignedIn { account: Account, offline: bool },
 }
 
+/// Sincronização em andamento (no máximo uma).
+pub struct RunningSync {
+    pub cancel: tokio_util::sync::CancellationToken,
+    pub progress: tokio::sync::watch::Receiver<estudos_sync::Progress>,
+}
+
 pub struct AppState {
     pub store: Arc<Store>,
     pub cache: Arc<BlockCache>,
@@ -52,12 +56,17 @@ pub struct AppState {
     pub login_cancel: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
     /// Serializa tentativas de conexão (a interface pode pedir o status em paralelo).
     pub connect_lock: tokio::sync::Mutex<()>,
+    pub sync: tokio::sync::Mutex<Option<RunningSync>>,
 }
 
 impl AppState {
     pub fn init() -> anyhow::Result<Self> {
         let db_path = paths::data_dir().join("xandynflix.db");
         let (store, db_report) = Store::open(&db_path)?;
+        let interrupted = store.mark_interrupted_runs()?;
+        if interrupted > 0 {
+            tracing::warn!("{interrupted} sincronização(ões) interrompida(s) marcada(s)");
+        }
         let limit = store.get_setting::<u64>(keys::CACHE_LIMIT)?.unwrap_or(DEFAULT_CACHE_LIMIT);
         let cache = BlockCache::open(paths::cache_dir(), limit)?;
         Ok(Self {
@@ -67,6 +76,7 @@ impl AppState {
             session: tokio::sync::Mutex::new(None),
             login_cancel: std::sync::Mutex::new(None),
             connect_lock: tokio::sync::Mutex::new(()),
+            sync: tokio::sync::Mutex::new(None),
         })
     }
 
@@ -141,6 +151,19 @@ impl AppState {
         }
         *guard = Some(Session { drive, proxy, account, offline });
         Ok(status)
+    }
+
+    /// Cancela a sincronização em andamento (se houver) e espera ela encerrar.
+    pub async fn cancel_sync_and_wait(&self) {
+        if let Some(r) = self.sync.lock().await.as_ref() {
+            r.cancel.cancel();
+        }
+        for _ in 0..100 {
+            if self.sync.lock().await.is_none() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
     }
 
     pub async fn disconnect(&self) {

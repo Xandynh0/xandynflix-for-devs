@@ -5,6 +5,7 @@ use anyhow::{anyhow, bail, Result};
 use rand::Rng;
 use reqwest::{RequestBuilder, Response, StatusCode};
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -101,6 +102,33 @@ pub struct DriveUser {
     pub email_address: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Change {
+    #[serde(default)]
+    pub change_type: Option<String>,
+    #[serde(default)]
+    pub removed: bool,
+    pub file_id: Option<String>,
+    pub time: Option<String>,
+    /// Estado atual do arquivo; ausente quando `removed` é verdadeiro.
+    pub file: Option<DriveFile>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChangesPage {
+    pub next_page_token: Option<String>,
+    pub new_start_page_token: Option<String>,
+    #[serde(default)]
+    pub changes: Vec<Change>,
+}
+
+/// Escapa aspas simples e barras para a linguagem de consulta do Drive.
+fn escape_q(v: &str) -> String {
+    v.replace('\\', "\\\\").replace('\'', "\\'")
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct FileList {
@@ -114,6 +142,8 @@ pub struct DriveClient {
     http: reqwest::Client,
     tokens: Arc<TokenProvider>,
     api: String,
+    /// Requisições HTTP feitas (inclui novas tentativas) — métrica de custo da sincronização.
+    requests: Arc<AtomicU64>,
 }
 
 impl DriveClient {
@@ -129,11 +159,15 @@ impl DriveClient {
             .tcp_keepalive(Duration::from_secs(30))
             .build()
             .expect("http client");
-        Self { http, tokens, api: api.trim_end_matches('/').to_string() }
+        Self { http, tokens, api: api.trim_end_matches('/').to_string(), requests: Arc::new(AtomicU64::new(0)) }
     }
 
     pub fn tokens(&self) -> &Arc<TokenProvider> {
         &self.tokens
+    }
+
+    pub fn request_count(&self) -> u64 {
+        self.requests.load(Ordering::Relaxed)
     }
 
     /// Envia com: token atualizado, renovação após 401, backoff exponencial em
@@ -147,6 +181,7 @@ impl DriveClient {
                 tokio::time::sleep(Duration::from_millis(base.min(16_000) + jitter)).await;
             }
             let token = self.tokens.access_token().await?;
+            self.requests.fetch_add(1, Ordering::Relaxed);
             let resp = match build(&self.http).bearer_auth(&token).send().await {
                 Ok(r) => r,
                 Err(e) => {
@@ -180,6 +215,24 @@ impl DriveClient {
         Err(last_err)
     }
 
+    /// GET que devolve JSON. Além das regras de `send`, repete a requisição se a conexão
+    /// cair durante a leitura do corpo (o `send` só cobre falhas até os cabeçalhos).
+    async fn get_json<T: serde::de::DeserializeOwned>(&self, build: impl Fn(&reqwest::Client) -> RequestBuilder) -> Result<T> {
+        let mut attempt = 0u32;
+        loop {
+            let resp = self.send(&build).await?;
+            match resp.bytes().await {
+                Ok(b) => return Ok(serde_json::from_slice(&b)?),
+                Err(e) if attempt < 3 => {
+                    attempt += 1;
+                    tracing::warn!("leitura da resposta interrompida (tentativa {attempt}): {e}");
+                    tokio::time::sleep(Duration::from_millis(400 * attempt as u64)).await;
+                }
+                Err(e) => return Err(e.into()),
+            }
+        }
+    }
+
     /// Identidade da conta conectada (nome/e-mail) — exibida na interface.
     pub async fn about_user(&self) -> Result<DriveUser> {
         #[derive(Deserialize)]
@@ -187,33 +240,37 @@ impl DriveClient {
             user: DriveUser,
         }
         let url = format!("{}/about", self.api);
-        let a: About = self.send(|h| h.get(&url).query(&[("fields", "user(displayName,emailAddress)")])).await?.json().await?;
+        let a: About = self.get_json(|h| h.get(&url).query(&[("fields", "user(displayName,emailAddress)")])).await?;
         Ok(a.user)
     }
 
     pub async fn get_file(&self, id: &str) -> Result<DriveFile> {
         let url = format!("{}/files/{id}", self.api);
-        Ok(self
-            .send(|h| {
-                h.get(&url)
-                    .query(&[("fields", FILE_FIELDS), ("supportsAllDrives", "true")])
-            })
-            .await?
-            .json()
-            .await?)
+        self.get_json(|h| h.get(&url).query(&[("fields", FILE_FIELDS), ("supportsAllDrives", "true")])).await
     }
 
     /// Lista filhos (não excluídos) de vários pais numa única consulta paginada.
     pub async fn list_children(&self, parents: &[String]) -> Result<Vec<DriveFile>> {
         let clause = parents
             .iter()
-            .map(|p| format!("'{}' in parents", p.replace('\'', "\\'")))
+            .map(|p| format!("'{}' in parents", escape_q(p)))
             .collect::<Vec<_>>()
             .join(" or ");
         self.list_query(&format!("({clause}) and trashed = false")).await
     }
 
     pub async fn list_query(&self, q: &str) -> Result<Vec<DriveFile>> {
+        self.list_query_with(q, None, true).await
+    }
+
+    /// Pastas (não excluídas) dentro de `parent` no Meu Drive, ordenadas por nome.
+    /// `parent = "root"` lista a raiz do Meu Drive.
+    pub async fn list_folders(&self, parent: &str) -> Result<Vec<DriveFile>> {
+        let q = format!("'{}' in parents and mimeType = '{FOLDER_MIME}' and trashed = false", escape_q(parent));
+        self.list_query_with(&q, Some("name_natural"), false).await
+    }
+
+    pub async fn list_query_with(&self, q: &str, order_by: Option<&str>, all_drives: bool) -> Result<Vec<DriveFile>> {
         let url = format!("{}/files", self.api);
         let fields = format!("nextPageToken,files({FILE_FIELDS})");
         let mut out = Vec::new();
@@ -221,21 +278,22 @@ impl DriveClient {
         loop {
             let page_ref = page.clone();
             let list: FileList = self
-                .send(|h| {
+                .get_json(|h| {
                     let mut r = h.get(&url).query(&[
                         ("q", q),
                         ("fields", fields.as_str()),
                         ("pageSize", "1000"),
                         ("supportsAllDrives", "true"),
-                        ("includeItemsFromAllDrives", "true"),
+                        ("includeItemsFromAllDrives", if all_drives { "true" } else { "false" }),
                     ]);
+                    if let Some(o) = order_by {
+                        r = r.query(&[("orderBy", o)]);
+                    }
                     if let Some(p) = &page_ref {
                         r = r.query(&[("pageToken", p.as_str())]);
                     }
                     r
                 })
-                .await?
-                .json()
                 .await?;
             out.extend(list.files);
             match list.next_page_token {
@@ -244,6 +302,38 @@ impl DriveClient {
             }
         }
         Ok(out)
+    }
+
+    /// Marcador atual da API de mudanças ("a partir de agora").
+    pub async fn start_page_token(&self) -> Result<String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct T {
+            start_page_token: String,
+        }
+        let url = format!("{}/changes/startPageToken", self.api);
+        let t: T = self.get_json(|h| h.get(&url)).await?;
+        Ok(t.start_page_token)
+    }
+
+    /// Uma página da API de mudanças, restrita ao Meu Drive e incluindo remoções.
+    /// `new_start_page_token` só vem na última página (documentado pelo Google).
+    pub async fn list_changes(&self, page_token: &str) -> Result<ChangesPage> {
+        let url = format!("{}/changes", self.api);
+        let fields = format!(
+            "nextPageToken,newStartPageToken,changes(changeType,removed,fileId,time,file({FILE_FIELDS}))"
+        );
+        self.get_json(|h| {
+            h.get(&url).query(&[
+                ("pageToken", page_token),
+                ("pageSize", "1000"),
+                ("includeRemoved", "true"),
+                ("restrictToMyDrive", "true"),
+                ("spaces", "drive"),
+                ("fields", fields.as_str()),
+            ])
+        })
+        .await
     }
 
     /// Abre uma leitura parcial do conteúdo (alt=media + Range). `end` inclusivo.

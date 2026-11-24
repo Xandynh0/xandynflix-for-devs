@@ -10,6 +10,7 @@
 
 mod bench;
 mod report;
+mod synccmd;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -47,6 +48,25 @@ enum Cmd {
         local: Option<PathBuf>,
         #[arg(long, default_value_t = 10)]
         seeks: usize,
+    },
+    /// Sincroniza uma pasta para um banco de TESTE (não o do app) e mostra o resultado.
+    Sync {
+        #[arg(long)]
+        root: String,
+        /// Força sincronização completa (padrão: incremental, que vira completa na 1ª vez).
+        #[arg(long)]
+        full: bool,
+        #[arg(long, default_value = "stage0-out/sync-test.db")]
+        db: PathBuf,
+        /// Cancela depois de N ms (teste de cancelamento).
+        #[arg(long)]
+        cancel_after_ms: Option<u64>,
+        /// Invalida o access token antes de começar (teste de renovação).
+        #[arg(long)]
+        poison_token: bool,
+        /// Compara o catálogo com stage0-out/scan.json (Etapa 0).
+        #[arg(long)]
+        compare_scan: bool,
     },
     /// Inspeciona formatos de arquivos locais via simulador da API.
     ProbeLocal {
@@ -128,6 +148,9 @@ async fn main() -> Result<()> {
             }
             None => bench::run(drive()?, &file.unwrap(), seeks).await?,
         },
+        Cmd::Sync { root, full, db, cancel_after_ms, poison_token, compare_scan } => {
+            synccmd::run(drive()?, &root, full, &db, cancel_after_ms, poison_token, compare_scan).await?;
+        }
         Cmd::ProbeLocal { paths } => {
             let files: Vec<(String, PathBuf)> = paths.iter().enumerate().map(|(i, p)| (format!("local{i}"), p.clone())).collect();
             let base = estudos_core::testkit::serve_local_files(files.clone()).await?;
