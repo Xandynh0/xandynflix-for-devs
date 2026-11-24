@@ -1,0 +1,180 @@
+//! Estado global do backend: banco, cache, sessão Google e proxy de streaming.
+
+use crate::error::{CmdError, CmdResult};
+use estudos_core::cache::BlockCache;
+use estudos_core::drive::DriveClient;
+use estudos_core::proxy::ProxyHandle;
+use estudos_core::{auth, paths, proxy};
+use estudos_store::{OpenReport, Store};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+use std::time::Duration;
+
+pub const DEFAULT_CACHE_LIMIT: u64 = 2 * 1024 * 1024 * 1024;
+pub const MAX_CACHE_LIMIT: u64 = 500 * 1024 * 1024 * 1024;
+
+pub mod keys {
+    pub const CACHE_LIMIT: &str = "cache_limit_bytes";
+    pub const ACCOUNT: &str = "account";
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Account {
+    pub name: Option<String>,
+    pub email: Option<String>,
+}
+
+pub struct Session {
+    /// Cliente autenticado; consumido pela sincronização do catálogo (Etapa 2).
+    #[allow(dead_code)]
+    pub drive: DriveClient,
+    pub proxy: ProxyHandle,
+    pub account: Account,
+    pub offline: bool,
+}
+
+/// O que a interface sabe sobre a autenticação. Sem tokens.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum AuthStatus {
+    /// Falta o arquivo do cliente OAuth (client_secret.json).
+    NeedsClientConfig,
+    SignedOut { notice: Option<String> },
+    SignedIn { account: Account, offline: bool },
+}
+
+pub struct AppState {
+    pub store: Arc<Store>,
+    pub cache: Arc<BlockCache>,
+    pub db_report: OpenReport,
+    pub session: tokio::sync::Mutex<Option<Session>>,
+    pub login_cancel: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+    /// Serializa tentativas de conexão (a interface pode pedir o status em paralelo).
+    pub connect_lock: tokio::sync::Mutex<()>,
+}
+
+impl AppState {
+    pub fn init() -> anyhow::Result<Self> {
+        let db_path = paths::data_dir().join("xandynflix.db");
+        let (store, db_report) = Store::open(&db_path)?;
+        let limit = store.get_setting::<u64>(keys::CACHE_LIMIT)?.unwrap_or(DEFAULT_CACHE_LIMIT);
+        let cache = BlockCache::open(paths::cache_dir(), limit)?;
+        Ok(Self {
+            store: Arc::new(store),
+            cache: Arc::new(cache),
+            db_report,
+            session: tokio::sync::Mutex::new(None),
+            login_cancel: std::sync::Mutex::new(None),
+            connect_lock: tokio::sync::Mutex::new(()),
+        })
+    }
+
+    pub fn has_client_config(&self) -> bool {
+        auth::ClientConfig::load(&paths::client_secret_path()).is_ok()
+    }
+
+    pub fn cached_account(&self) -> Option<Account> {
+        self.store.get_setting::<Account>(keys::ACCOUNT).ok().flatten()
+    }
+
+    /// Calcula o status sem efeitos colaterais além de (re)conectar a sessão
+    /// quando existe credencial salva e ainda não há sessão.
+    pub async fn status(&self) -> AuthStatus {
+        if let Some(s) = self.session.lock().await.as_ref() {
+            return AuthStatus::SignedIn { account: s.account.clone(), offline: s.offline };
+        }
+        if !self.has_client_config() {
+            return AuthStatus::NeedsClientConfig;
+        }
+        let _guard = self.connect_lock.lock().await;
+        // Outra chamada pode ter conectado enquanto esperávamos.
+        if let Some(s) = self.session.lock().await.as_ref() {
+            return AuthStatus::SignedIn { account: s.account.clone(), offline: s.offline };
+        }
+        match auth::stored_refresh_token() {
+            Ok(Some(_)) => match self.connect().await {
+                Ok(st) => st,
+                Err(e) => AuthStatus::SignedOut { notice: Some(e.message) },
+            },
+            Ok(None) => AuthStatus::SignedOut { notice: None },
+            Err(e) => AuthStatus::SignedOut { notice: Some(format!("Não foi possível ler o cofre de credenciais do Windows: {e}")) },
+        }
+    }
+
+    /// Cria a sessão a partir da credencial salva: identifica a conta e sobe o proxy.
+    /// Sem internet, entra em modo offline com a última conta conhecida.
+    pub async fn connect(&self) -> CmdResult<AuthStatus> {
+        let client = auth::ClientConfig::load(&paths::client_secret_path())
+            .map_err(|e| CmdError::new("client_config", format!("{e:#}")))?;
+        let tokens = auth::TokenProvider::from_keyring(client)
+            .map_err(|e| CmdError::new("signed_out", format!("{e:#}")))?;
+        let drive = DriveClient::new(tokens);
+
+        let (account, offline) = match tokio::time::timeout(Duration::from_secs(15), drive.about_user()).await {
+            Ok(Ok(u)) => {
+                let acc = Account { name: u.display_name, email: u.email_address };
+                self.store.set_setting(keys::ACCOUNT, &acc)?;
+                (acc, false)
+            }
+            Ok(Err(e)) => {
+                let msg = format!("{e:#}");
+                if msg.contains("faça login novamente") || msg.contains("invalid_grant") {
+                    // Autorização revogada/expirada: limpa e pede novo login.
+                    let _ = auth::logout();
+                    return Err(CmdError::new("signed_out", "Sua autorização do Google expirou ou foi revogada. Conecte novamente."));
+                }
+                if msg.contains("403") || msg.contains("insufficient") {
+                    return Err(CmdError::new("permission", "A conta não concedeu acesso de leitura ao Drive. Conecte novamente e marque a permissão solicitada."));
+                }
+                tracing::warn!("sem conexão com o Google: {msg}");
+                (self.cached_account().unwrap_or(Account { name: None, email: None }), true)
+            }
+            Err(_) => (self.cached_account().unwrap_or(Account { name: None, email: None }), true),
+        };
+
+        let proxy = proxy::start(drive.clone(), self.cache.clone()).await?;
+        let status = AuthStatus::SignedIn { account: account.clone(), offline };
+        let mut guard = self.session.lock().await;
+        if let Some(old) = guard.take() {
+            old.proxy.stop();
+        }
+        *guard = Some(Session { drive, proxy, account, offline });
+        Ok(status)
+    }
+
+    pub async fn disconnect(&self) {
+        if let Some(s) = self.session.lock().await.take() {
+            s.proxy.stop();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// Contrato com `src/lib/ipc.ts` (tipo AuthStatus): mudar aqui exige mudar lá.
+    #[test]
+    fn auth_status_json_contract() {
+        assert_eq!(serde_json::to_value(AuthStatus::NeedsClientConfig).unwrap(), json!({"state": "needs_client_config"}));
+        assert_eq!(
+            serde_json::to_value(AuthStatus::SignedOut { notice: None }).unwrap(),
+            json!({"state": "signed_out", "notice": null})
+        );
+        let acc = Account { name: Some("Ana".into()), email: Some("a@b.c".into()) };
+        assert_eq!(
+            serde_json::to_value(AuthStatus::SignedIn { account: acc, offline: true }).unwrap(),
+            json!({"state": "signed_in", "account": {"name": "Ana", "email": "a@b.c"}, "offline": true})
+        );
+    }
+
+    #[test]
+    fn account_roundtrips_through_store() {
+        let store = Store::open_in_memory().unwrap();
+        let acc = Account { name: Some("Ana".into()), email: None };
+        store.set_setting(keys::ACCOUNT, &acc).unwrap();
+        assert_eq!(store.get_setting::<Account>(keys::ACCOUNT).unwrap(), Some(acc));
+    }
+}

@@ -236,7 +236,7 @@ impl TokenProvider {
     /// simulando expiração no meio da reprodução.
     pub async fn poison_for_test(&self) {
         *self.cached.lock().await = Some(Cached {
-            token: "ya29.invalid-token-for-test".into(),
+            token: "invalid-access-token-for-test".into(),
             expires_at: Instant::now() + Duration::from_secs(3600),
         });
     }

@@ -94,6 +94,13 @@ fn de_opt_u64<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u64>, D::
     })
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DriveUser {
+    pub display_name: Option<String>,
+    pub email_address: Option<String>,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct FileList {
@@ -171,6 +178,17 @@ impl DriveClient {
             bail!(DriveApiError { status: status.as_u16(), reason, body });
         }
         Err(last_err)
+    }
+
+    /// Identidade da conta conectada (nome/e-mail) — exibida na interface.
+    pub async fn about_user(&self) -> Result<DriveUser> {
+        #[derive(Deserialize)]
+        struct About {
+            user: DriveUser,
+        }
+        let url = format!("{}/about", self.api);
+        let a: About = self.send(|h| h.get(&url).query(&[("fields", "user(displayName,emailAddress)")])).await?.json().await?;
+        Ok(a.user)
     }
 
     pub async fn get_file(&self, id: &str) -> Result<DriveFile> {

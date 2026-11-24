@@ -1,0 +1,16 @@
+[package]
+name = "estudos-store"
+version = "0.1.0"
+edition = "2021"
+description = "Persistência local (SQLite) com versionamento de schema"
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+
+[dev-dependencies]
+rand = "0.8"

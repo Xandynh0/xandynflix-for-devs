@@ -1,0 +1,46 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod commands;
+mod error;
+mod state;
+
+use tauri::Manager;
+
+fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "warn,xandynflix=info,estudos_core=info,estudos_store=info".into()),
+        )
+        .with_target(false)
+        .init();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let st = state::AppState::init()?;
+            tracing::info!(
+                "banco v{} ({}){}",
+                st.db_report.to_version,
+                st.db_report.path.display(),
+                st.db_report.backup.as_ref().map(|b| format!(" — backup: {}", b.display())).unwrap_or_default()
+            );
+            app.manage(st);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::auth::auth_status,
+            commands::auth::auth_reconnect,
+            commands::auth::auth_import_client_config,
+            commands::auth::auth_login,
+            commands::auth::auth_cancel_login,
+            commands::auth::auth_logout,
+            commands::settings::settings_get,
+            commands::settings::settings_set_cache_limit,
+            commands::settings::cache_usage,
+            commands::settings::cache_clear,
+            commands::settings::app_info,
+        ])
+        .run(tauri::generate_context!())
+        .expect("erro ao iniciar o XandynFlix");
+}

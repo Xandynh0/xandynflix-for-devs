@@ -14,3 +14,22 @@ dist/
 *.db-wal
 *.db-shm
 .env*
+# Logs e backups locais
+*.log
+logs/
+*.bak-v*
+*.sqlite
+*.sqlite3
+# Relatórios privados e auditorias locais (dados reais do Drive)
+private/
+# Credenciais / OAuth (redundante de propósito)
+credentials*.json
+token*.json
+*.pem
+*.key
+# Ferramentas
+coverage/
+.vscode/
+.idea/
+*.tmp
+*.tmp.*

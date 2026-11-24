@@ -1,0 +1,124 @@
+/*
+ * Design tokens do XandynFlix — ÚNICA fonte de cores, tipografia, raios, sombras e movimento.
+ *
+ * Regras (verificadas por `npm run check:tokens`):
+ *   - Nenhum literal de cor (hex, rgb(), oklch()...) fora deste arquivo.
+ *   - Componentes usam apenas utilitários semânticos (bg-canvas, text-fg-muted, bg-accent...).
+ *   - A paleta padrão do Tailwind está desativada (`--color-*: initial`).
+ *
+ * A paleta abaixo é PROVISÓRIA. Para aplicar a identidade definitiva, altere só os
+ * valores `--xf-*` (ou acrescente outro bloco [data-theme="..."]); nenhum componente muda.
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Superfícies (do fundo para a frente) */
+  --xf-color-canvas: oklch(0.145 0.012 275);
+  --xf-color-surface: oklch(0.19 0.014 275);
+  --xf-color-surface-raised: oklch(0.23 0.016 275);
+  --xf-color-surface-hover: oklch(0.27 0.018 275);
+  --xf-color-border: oklch(0.3 0.016 275);
+  --xf-color-border-strong: oklch(0.4 0.02 275);
+
+  /* Texto */
+  --xf-color-fg: oklch(0.97 0.004 275);
+  --xf-color-fg-muted: oklch(0.76 0.012 275);
+  --xf-color-fg-subtle: oklch(0.6 0.014 275);
+
+  /* Marca (provisória) */
+  --xf-color-accent: oklch(0.63 0.22 18);
+  --xf-color-accent-hover: oklch(0.68 0.21 18);
+  --xf-color-accent-fg: oklch(0.99 0 0);
+  --xf-color-accent-soft: oklch(0.63 0.22 18 / 0.16);
+
+  /* Estados */
+  --xf-color-success: oklch(0.74 0.15 155);
+  --xf-color-warning: oklch(0.82 0.14 80);
+  --xf-color-warning-soft: oklch(0.82 0.14 80 / 0.12);
+  --xf-color-danger: oklch(0.66 0.2 25);
+  --xf-color-danger-soft: oklch(0.66 0.2 25 / 0.12);
+  --xf-color-focus: oklch(0.78 0.13 250);
+  --xf-color-scrim: oklch(0.1 0.01 275 / 0.72);
+
+  /* Gradientes */
+  --xf-gradient-hero:
+    radial-gradient(120% 80% at 85% 0%, oklch(0.63 0.22 18 / 0.22) 0%, transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, oklch(0.55 0.15 275 / 0.18) 0%, transparent 60%);
+  --xf-gradient-card: linear-gradient(160deg, oklch(0.27 0.02 275) 0%, oklch(0.2 0.014 275) 100%);
+  --xf-gradient-shimmer: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(1 0 0 / 0.05) 50%,
+    transparent 100%
+  );
+
+  /* Sombras */
+  --xf-shadow-card: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 18px 40px -20px oklch(0 0 0 / 0.7);
+  --xf-shadow-pop: 0 24px 60px -20px oklch(0 0 0 / 0.8);
+}
+
+:root {
+  /* Tipografia */
+  --xf-font-sans: "Manrope Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+
+  /* Raios */
+  --xf-radius-sm: 6px;
+  --xf-radius-md: 10px;
+  --xf-radius-lg: 16px;
+  --xf-radius-xl: 24px;
+
+  /* Movimento — discreto por padrão */
+  --xf-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --xf-duration-fast: 120ms;
+  --xf-duration-base: 200ms;
+  --xf-duration-slow: 360ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --xf-duration-fast: 0ms;
+    --xf-duration-base: 0ms;
+    --xf-duration-slow: 0ms;
+  }
+}
+
+/* Mapeamento para utilitários do Tailwind v4 (bg-canvas, text-fg-muted, rounded-lg...). */
+@theme inline {
+  --color-*: initial;
+  --color-canvas: var(--xf-color-canvas);
+  --color-surface: var(--xf-color-surface);
+  --color-surface-raised: var(--xf-color-surface-raised);
+  --color-surface-hover: var(--xf-color-surface-hover);
+  --color-border: var(--xf-color-border);
+  --color-border-strong: var(--xf-color-border-strong);
+  --color-fg: var(--xf-color-fg);
+  --color-fg-muted: var(--xf-color-fg-muted);
+  --color-fg-subtle: var(--xf-color-fg-subtle);
+  --color-accent: var(--xf-color-accent);
+  --color-accent-hover: var(--xf-color-accent-hover);
+  --color-accent-fg: var(--xf-color-accent-fg);
+  --color-accent-soft: var(--xf-color-accent-soft);
+  --color-success: var(--xf-color-success);
+  --color-warning: var(--xf-color-warning);
+  --color-warning-soft: var(--xf-color-warning-soft);
+  --color-danger: var(--xf-color-danger);
+  --color-danger-soft: var(--xf-color-danger-soft);
+  --color-focus: var(--xf-color-focus);
+  --color-scrim: var(--xf-color-scrim);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--xf-font-sans);
+
+  --radius-sm: var(--xf-radius-sm);
+  --radius-md: var(--xf-radius-md);
+  --radius-lg: var(--xf-radius-lg);
+  --radius-xl: var(--xf-radius-xl);
+
+  --shadow-card: var(--xf-shadow-card);
+  --shadow-pop: var(--xf-shadow-pop);
+
+  --ease-out: var(--xf-ease-out);
+}
