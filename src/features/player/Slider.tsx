@@ -116,7 +116,7 @@ export function Slider({ label, value, max, valueText, step, onCommit, onPreview
       {hoverText && (hover !== null || drag !== null) && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-6 -translate-x-1/2 rounded-sm bg-surface-raised px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg shadow-pop"
+          className="font-data pointer-events-none absolute bottom-6 -translate-x-1/2 bg-surface-raised px-1.5 py-0.5 text-meta tabular-nums text-fg shadow-pop"
           style={{ left: `${pct(drag ?? hover ?? 0)}%` }}
         >
           {hoverText(drag ?? hover ?? 0)}

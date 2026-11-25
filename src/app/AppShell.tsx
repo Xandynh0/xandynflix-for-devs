@@ -1,11 +1,11 @@
 import { NavLink, Outlet, useLocation } from "react-router";
-import { Button } from "../components/ui/Button";
-import { AlertIcon, CloudOffIcon, HomeIcon, SettingsIcon } from "../components/ui/icons";
+import { CloudOffIcon, HomeIcon, AlertIcon, SettingsIcon } from "../components/ui/icons";
 import { Wordmark } from "../components/ui/Wordmark";
 import { useAuthStatus, useReconnect } from "../features/auth/useAuth";
 import { useSyncEvents } from "../features/library/useLibrary";
 import { usePending } from "../features/review/ReviewPage";
 import { initials } from "../lib/format";
+import { Spinner } from "../components/ui/Spinner";
 
 const nav = [
   { to: "/", label: "Início", icon: HomeIcon, end: true },
@@ -13,6 +13,11 @@ const nav = [
   { to: "/configuracoes", label: "Configurações", icon: SettingsIcon, end: false },
 ];
 
+/**
+ * Moldura do app: barra lateral (marca, navegação, conta) + área de conteúdo.
+ * O item ativo é uma "aba" recortada na cor do fundo do conteúdo, com a barra amarela de 3 px
+ * colada à borda — a mesma assinatura do botão principal, na vertical.
+ */
 export function AppShell() {
   const { data } = useAuthStatus();
   const account = data?.state === "signed_in" ? data.account : null;
@@ -26,44 +31,59 @@ export function AppShell() {
 
   return (
     <div className="grid h-full grid-cols-[232px_1fr] bg-canvas">
-      <aside className="flex flex-col border-r border-border bg-surface/60 px-4 py-6">
-        <div className="px-2">
-          <Wordmark className="text-[22px]" />
+      <aside className="flex min-h-0 flex-col border-r border-border bg-surface">
+        <div className="flex h-[72px] shrink-0 items-center border-b border-border px-6">
+          <Wordmark className="text-[19px]" />
         </div>
-        <nav className="mt-10 flex flex-col gap-1" aria-label="Principal">
+
+        <nav className="mt-6 flex flex-col" aria-label="Principal">
+          <p className="font-data mb-2 px-6 text-micro uppercase text-fg-subtle" aria-hidden="true">
+            Navegação
+          </p>
           {nav.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) =>
-                `group flex h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-fast ${
-                  isActive || (to === "/" && libraryArea) ? "bg-surface-raised text-fg" : "text-fg-subtle hover:bg-surface-raised/60 hover:text-fg"
-                }`
-              }
+              className={({ isActive }) => {
+                const on = isActive || (to === "/" && libraryArea);
+                return `group flex h-12 items-center gap-3.5 px-6 text-[15px] font-bold transition-fast ${
+                  on ? "bg-canvas text-fg shadow-bar-start" : "text-fg-muted hover:bg-surface-raised hover:text-fg"
+                }`;
+              }}
             >
-              {({ isActive }) => (
-                <>
-                  <Icon className={isActive || (to === "/" && libraryArea) ? "text-accent" : ""} />
-                  {label}
-                  {to === "/revisao" && pendingCount > 0 && (
-                    <span className="ml-auto rounded-full bg-warning-soft px-2 text-xs font-bold tabular-nums text-warning" aria-label={`${pendingCount} pendentes`}>
-                      {pendingCount}
-                    </span>
-                  )}
-                </>
-              )}
+              {({ isActive }) => {
+                const on = isActive || (to === "/" && libraryArea);
+                return (
+                  <>
+                    <Icon className={on ? "text-accent" : "text-fg-subtle transition-fast group-hover:text-fg"} />
+                    {label}
+                    {to === "/revisao" && pendingCount > 0 && (
+                      <span
+                        className="font-data ml-auto grid h-5 min-w-5 place-items-center border border-warning/70 px-1 text-micro font-bold tabular-nums tracking-normal text-warning"
+                        aria-label={`${pendingCount} pendentes`}
+                      >
+                        {pendingCount}
+                      </span>
+                    )}
+                  </>
+                );
+              }}
             </NavLink>
           ))}
         </nav>
+
         {account && (
-          <div className="mt-auto flex items-center gap-3 rounded-md px-2 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent">
+          <div className="mt-auto flex items-center gap-3 border-t border-border px-6 py-4">
+            <span className="font-display grid size-9 shrink-0 place-items-center bg-brand text-[13px] text-brand-fg" aria-hidden="true">
               {initials(account.name, account.email)}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{account.name ?? "Conta Google"}</span>
-              <span className="block truncate text-xs text-fg-subtle">{offline ? "Offline" : "Conectado"}</span>
+              <span className="block truncate text-sm font-bold">{account.name ?? "Conta Google"}</span>
+              <span className="font-data mt-0.5 flex items-center gap-1.5 text-micro uppercase text-fg-subtle">
+                <span aria-hidden="true" className={`size-1.5 shrink-0 ${offline ? "bg-warning" : "bg-success"}`} />
+                {offline ? "Offline" : "Conectado"}
+              </span>
             </span>
           </div>
         )}
@@ -71,12 +91,19 @@ export function AppShell() {
 
       <main className="relative min-w-0 overflow-y-auto">
         {offline && (
-          <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-warning/20 bg-warning-soft px-8 py-2.5 text-sm text-warning backdrop-blur">
-            <CloudOffIcon width={18} height={18} />
+          <div className="sticky top-0 z-10 flex min-h-11 items-center gap-3 bg-warning px-8 py-2 text-sm font-bold text-canvas">
+            <CloudOffIcon width={18} height={18} className="shrink-0" />
             <span className="flex-1">Sem conexão com o Google. O que já foi sincronizado continua disponível.</span>
-            <Button size="sm" variant="ghost" loading={reconnect.isPending} onClick={() => reconnect.mutate()}>
+            <button
+              type="button"
+              disabled={reconnect.isPending}
+              aria-busy={reconnect.isPending || undefined}
+              onClick={() => reconnect.mutate()}
+              className="inline-flex h-8 shrink-0 items-center gap-2 border-2 border-canvas px-3 text-[13px] font-bold text-canvas transition-fast hover:bg-canvas hover:text-warning disabled:cursor-progress"
+            >
+              {reconnect.isPending && <Spinner className="size-4" />}
               Tentar novamente
-            </Button>
+            </button>
           </div>
         )}
         <Outlet />

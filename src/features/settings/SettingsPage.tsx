@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
-import { Notice, Surface } from "../../components/ui/Surface";
+import { Select } from "../../components/ui/form";
+import { Notice, PageHeader, Surface } from "../../components/ui/Surface";
 import { formatBytes, percent } from "../../lib/format";
 import { api, toAppError } from "../../lib/ipc";
 import { useAuthStatus, useLogout, useReconnect } from "../auth/useAuth";
@@ -12,13 +13,15 @@ export const CACHE_OPTIONS = [0, 1, 2, 5, 10, 20, 50].map((g) => g * GB);
 
 export function SettingsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-10 py-12 animate-fade-up">
-      <h1 className="text-3xl font-extrabold tracking-[-0.03em]">Configurações</h1>
-      <div className="mt-8 space-y-6">
-        <AccountSection />
-        <LibrarySection />
-        <StorageSection />
-        <AboutSection />
+    <div className="px-10 pb-16 pt-10 animate-fade-up">
+      <div className="mx-auto max-w-3xl">
+        <PageHeader eyebrow="Preferências" title="Configurações" />
+        <div className="mt-8 space-y-6">
+          <AccountSection />
+          <LibrarySection />
+          <StorageSection />
+          <AboutSection />
+        </div>
       </div>
     </div>
   );
@@ -27,8 +30,8 @@ export function SettingsPage() {
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <Surface className="p-6">
-      <h2 className="text-base font-bold">{title}</h2>
-      {description && <p className="mt-1 text-sm text-fg-subtle">{description}</p>}
+      <h2 className="font-display text-section text-fg">{title}</h2>
+      {description && <p className="mt-1.5 text-sm text-fg-muted">{description}</p>}
       <div className="mt-5">{children}</div>
     </Surface>
   );
@@ -46,9 +49,10 @@ function AccountSection() {
     <Section title="Conta Google" description="Acesso somente leitura ao Google Drive.">
       <div className="flex items-center justify-between gap-6">
         <div className="min-w-0">
-          <p className="truncate font-semibold">{account.name ?? "Conta Google"}</p>
+          <p className="truncate font-bold">{account.name ?? "Conta Google"}</p>
           <p className="selectable truncate text-sm text-fg-muted">{account.email ?? "—"}</p>
-          <p className={`mt-1 text-xs font-semibold ${offline ? "text-warning" : "text-success"}`}>
+          <p className="font-data mt-1.5 flex items-center gap-1.5 text-micro uppercase text-fg-subtle">
+            <span aria-hidden="true" className={`size-1.5 shrink-0 ${offline ? "bg-warning" : "bg-success"}`} />
             {offline ? "Offline — usando dados salvos" : "Conectado"}
           </p>
         </div>
@@ -112,27 +116,27 @@ function StorageSection() {
       description="Os cursos continuam no Google Drive. Aqui ficam só trechos de vídeo assistidos recentemente, para reabrir mais rápido."
     >
       <div className="flex items-baseline justify-between text-sm">
-        <span className="font-semibold">Cache de vídeo</span>
-        <span className="tabular-nums text-fg-muted">
+        <span className="font-bold">Cache de vídeo</span>
+        <span className="font-data text-meta tabular-nums text-fg-muted">
           {formatBytes(used)} de {limit === 0 ? "0 B (desativado)" : formatBytes(limit)}
         </span>
       </div>
       <div
-        className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-raised"
+        className="mt-3 h-2 overflow-hidden bg-surface-raised"
         role="progressbar"
         aria-label="Uso do cache"
         aria-valuenow={Math.round(percent(used, limit))}
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <div className="h-full rounded-full bg-accent transition-base" style={{ width: `${percent(used, limit)}%` }} />
+        <div className="h-full bg-accent transition-base" style={{ width: `${percent(used, limit)}%` }} />
       </div>
 
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <label className="text-sm">
-          <span className="mb-1.5 block font-semibold">Limite do cache</span>
-          <select
-            className="h-10 min-w-44 rounded-md border border-border bg-surface-raised px-3 text-sm text-fg transition-fast hover:border-border-strong"
+          <span className="font-data mb-2 block text-micro uppercase text-fg-subtle">Limite do cache</span>
+          <Select
+            className="min-w-44"
             value={limit}
             disabled={settings.isPending || setLimit.isPending}
             onChange={(e) => setLimit.mutate(Number(e.target.value))}
@@ -142,7 +146,7 @@ function StorageSection() {
                 {v === 0 ? "Desativado (só streaming)" : formatBytes(v)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <Button loading={clear.isPending} disabled={used === 0} onClick={() => clear.mutate()}>
           Limpar cache
@@ -162,13 +166,13 @@ function AboutSection() {
   const d = info.data;
   return (
     <Section title="Sobre">
-      <dl className="grid grid-cols-[160px_1fr] gap-y-2.5 text-sm">
-        <dt className="text-fg-subtle">Versão</dt>
-        <dd className="tabular-nums">{d?.version ?? "—"}</dd>
-        <dt className="text-fg-subtle">Banco de dados</dt>
-        <dd className="tabular-nums">schema v{d?.schemaVersion ?? "—"}</dd>
-        <dt className="text-fg-subtle">Dados locais</dt>
-        <dd className="selectable truncate text-fg-muted">{d?.dataDir ?? "—"}</dd>
+      <dl className="grid grid-cols-[160px_1fr] items-baseline gap-y-3">
+        <dt className="font-data text-micro uppercase text-fg-subtle">Versão</dt>
+        <dd className="font-data text-meta tabular-nums text-fg">{d?.version ?? "—"}</dd>
+        <dt className="font-data text-micro uppercase text-fg-subtle">Banco de dados</dt>
+        <dd className="font-data text-meta tabular-nums text-fg">schema v{d?.schemaVersion ?? "—"}</dd>
+        <dt className="font-data text-micro uppercase text-fg-subtle">Dados locais</dt>
+        <dd className="font-data selectable truncate text-meta text-fg-muted">{d?.dataDir ?? "—"}</dd>
       </dl>
     </Section>
   );

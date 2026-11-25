@@ -16,7 +16,7 @@ H.264/AAC, todos 1280×720 (16:9), duração 31 s – 41 min (média ~9 min), 3 
 | D3 | Volume, mudo e velocidade persistem entre sessões em `settings` (chave `player_prefs`, JSON validado: volume 0–1, rate ∈ {0,5; 0,75; 1; 1,25; 1,5; 1,75; 2}). Sem migração. Não é progresso. |
 | D4 | Materiais da aula/módulo/curso **apenas listados** no player. Sem abrir, sem link externo. |
 | D5 | Um único commit ao fim da 4.5, após aprovação. Sem commits intermediários, sem push. |
-| — | Fora da Etapa 4: histórico, % de conclusão, retomar de onde parou entre sessões, progresso, XP/níveis/conquistas (Etapa 5); legendas, faixas de áudio, PiP, pré-carregamento da próxima aula, visualizador de PDF. |
+| — | Fora da Etapa 4: histórico, % de conclusão, retomar de onde parou entre sessões, progresso, XP/níveis/conquistas (Etapa 6; a Etapa 5 passou a ser a identidade visual); legendas, faixas de áudio, PiP, pré-carregamento da próxima aula, visualizador de PDF. |
 
 ## 2. Diagnóstico da arquitetura atual (resumo)
 
@@ -190,7 +190,7 @@ sem tokens nem URLs.
 ### 4.4 Falhas, recuperação e ciclo de vida
 - Escopo: tabela da seção 6 na interface; orçamento de tentativas; retomada no mesmo tempo;
   nova URL após reconexão; offline (seção 7); saída limpa (`pause`, remover `src`, `load()`);
-  eventos para a Etapa 5 (`lesson_opened`, `progress` ≤ 1/15 s, `paused`, `seeked`, `ended`,
+  eventos para a Etapa 6 (`lesson_opened`, `progress` ≤ 1/15 s, `paused`, `seeked`, `ended`,
   `closed`) via `onPlaybackEvent` **sem consumidor e sem persistência**.
 - Testes: cada categoria (definitivas ⇒ 0 tentativas; recuperáveis ⇒ ≤ 3), zeragem do orçamento,
   tempo preservado, limpeza ao desmontar, eventos e limitação de frequência; Rust: fechamento do
@@ -318,7 +318,7 @@ token durante a reprodução, metas de tempo com amostra maior (a meta de iníci
 - Voltar ao curso (botão ou Esc): envia a aula e o caminho de módulos; a página reabre os módulos
   que estavam abertos + o da aula, volta à mesma posição de rolagem (mesma aula) ou centraliza a
   aula que estava tocando (se mudou no player), e marca essa linha. Estado guardado só em memória
-  (`courseViewState`), sem persistência — não é histórico (Etapa 5).
+  (`courseViewState`), sem persistência — não é histórico (Etapa 6).
 - Backend da 4.1 inalterado.
 
 ## 15. Resultado da 4.4 (24/11/2026)

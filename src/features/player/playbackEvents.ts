@@ -1,7 +1,7 @@
 // Eventos de reprodução (Etapa 4.4) — SÓ em memória, sem persistência e sem consumidor nesta
-// etapa. A Etapa 5 (histórico/progresso) poderá assinar com `onPlaybackEvent`.
+// etapa. A Etapa 6 (histórico/progresso) poderá assinar com `onPlaybackEvent`.
 //
-// Conteúdo mínimo: identidade da aula/curso (ids do catálogo, necessários para a Etapa 5),
+// Conteúdo mínimo: identidade da aula/curso (ids do catálogo, necessários para a Etapa 6),
 // posições em segundos e códigos de erro. Nunca: URL do vídeo, chave do proxy, tokens,
 // títulos, nomes de arquivos ou mensagens do Drive.
 

@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/jetbrains-mono";
 @import "./tokens.css";
 
 @layer base {
@@ -13,7 +14,6 @@
     color: var(--xf-color-fg);
     font-family: var(--xf-font-sans);
     -webkit-font-smoothing: antialiased;
-    font-feature-settings: "ss01", "cv11";
     overflow: hidden;
     user-select: none;
   }
@@ -34,16 +34,27 @@
   }
   ::-webkit-scrollbar-thumb {
     background: var(--xf-color-border);
-    border-radius: 999px;
     border: 2px solid var(--xf-color-canvas);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--xf-color-border-strong);
   }
 }
 
-@utility bg-hero {
-  background-image: var(--xf-gradient-hero);
+/* Degradê de leitura do hero — exceção única aprovada; ver tokens.css. */
+@utility bg-hero-read {
+  background-image: var(--xf-gradient-hero-read);
 }
-@utility bg-card-gradient {
-  background-image: var(--xf-gradient-card);
+/* Títulos: Archivo expandida. Combine com text-title, text-display-lg... */
+@utility font-display {
+  font-family: var(--xf-font-sans);
+  font-stretch: var(--xf-font-display-stretch);
+  font-weight: 800;
+}
+/* Dados (números, durações, rótulos): mono com algarismos de largura fixa */
+@utility font-data {
+  font-family: var(--xf-font-mono);
+  font-variant-numeric: tabular-nums;
 }
 @utility transition-base {
   transition-property: color, background-color, border-color, opacity, transform, box-shadow;
@@ -70,19 +81,15 @@
   animation: xf-fade-up var(--xf-duration-slow) var(--xf-ease-out) both;
 }
 
-@keyframes xf-shimmer {
-  from {
-    background-position: -200% 0;
-  }
-  to {
-    background-position: 200% 0;
+/* Esqueleto: bloco reto com pulso discreto de opacidade (sem brilho deslizante). */
+@keyframes xf-pulse {
+  50% {
+    opacity: 0.55;
   }
 }
 @utility skeleton {
-  background-color: var(--xf-color-surface);
-  background-image: var(--xf-gradient-shimmer);
-  background-size: 200% 100%;
-  animation: xf-shimmer 1.6s linear infinite;
+  background-color: var(--xf-color-surface-raised);
+  animation: xf-pulse 1.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .skeleton {

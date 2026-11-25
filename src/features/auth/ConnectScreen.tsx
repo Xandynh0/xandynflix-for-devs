@@ -1,8 +1,8 @@
 import { Button } from "../../components/ui/Button";
 import { DriveIcon, PlayIcon, ShieldIcon } from "../../components/ui/icons";
-import { Notice, Surface } from "../../components/ui/Surface";
+import { Notice } from "../../components/ui/Surface";
 import { api, toAppError } from "../../lib/ipc";
-import { AuthLayout, Feature } from "./AuthLayout";
+import { AuthCard, AuthLayout, Feature } from "./AuthLayout";
 import { useLogin } from "./useAuth";
 
 export function ConnectScreen({ notice }: { notice?: string | null }) {
@@ -13,16 +13,15 @@ export function ConnectScreen({ notice }: { notice?: string | null }) {
   return (
     <AuthLayout
       aside={
-        <ul className="mt-10 space-y-4">
-          <Feature icon={<DriveIcon />} title="Direto do Google Drive" text="Os vídeos são lidos sob demanda; nada é duplicado." />
-          <Feature icon={<PlayIcon />} title="Player integrado" text="Retome cada aula do ponto exato onde parou." />
-          <Feature icon={<ShieldIcon />} title="Somente leitura" text="O app nunca altera, move ou compartilha seus arquivos." />
-        </ul>
+        <ol className="mt-8 max-w-md border-b border-border xl:mt-10">
+          <Feature index="01" icon={<DriveIcon />} title="Direto do Google Drive" text="Os vídeos são lidos sob demanda; nada é duplicado." />
+          <Feature index="02" icon={<PlayIcon />} title="Player integrado" text="Retome cada aula do ponto exato onde parou." />
+          <Feature index="03" icon={<ShieldIcon />} title="Somente leitura" text="O app nunca altera, move ou compartilha seus arquivos." />
+        </ol>
       }
     >
-      <Surface className="mx-auto w-full max-w-md p-8">
-        <h2 className="text-2xl font-bold tracking-[-0.02em]">Conecte sua conta</h2>
-        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+      <AuthCard eyebrow="Acesso" title="Conecte sua conta">
+        <p className="mt-3 text-sm leading-relaxed text-fg-muted">
           O login acontece na página oficial do Google, no seu navegador. O acesso fica guardado no cofre de credenciais
           do Windows.
         </p>
@@ -50,11 +49,11 @@ export function ConnectScreen({ notice }: { notice?: string | null }) {
           </Button>
         )}
 
-        <p className="mt-6 text-xs leading-relaxed text-fg-subtle">
+        <p className="mt-6 border-t border-border pt-4 text-xs leading-relaxed text-fg-subtle">
           Permissão solicitada: <span className="text-fg-muted">ver e baixar arquivos do Google Drive</span> (somente
           leitura).
         </p>
-      </Surface>
+      </AuthCard>
     </AuthLayout>
   );
 }

@@ -1,75 +1,90 @@
 /*
  * Design tokens do XandynFlix — ÚNICA fonte de cores, tipografia, raios, sombras e movimento.
  *
- * Regras (verificadas por `npm run check:tokens`):
+ * Regras (verificadas por `npm run check:tokens` e por src/test/contrast.test.ts):
  *   - Nenhum literal de cor (hex, rgb(), oklch()...) fora deste arquivo.
- *   - Componentes usam apenas utilitários semânticos (bg-canvas, text-fg-muted, bg-accent...).
+ *   - Componentes usam apenas utilitários semânticos (bg-canvas, text-fg-muted, bg-brand...).
  *   - A paleta padrão do Tailwind está desativada (`--color-*: initial`).
+ *   - Cores em hexadecimal (#rrggbb ou #rrggbbaa): o teste de contraste lê este arquivo.
  *
- * A paleta abaixo é PROVISÓRIA. Para aplicar a identidade definitiva, altere só os
- * valores `--xf-*` (ou acrescente outro bloco [data-theme="..."]); nenhum componente muda.
+ * Identidade "Electric Cinema + Digital Brutalist" (Etapa 5). Quatro cores OFICIAIS:
+ *   #071426 azul-marinho (fundo) · #F4F1E8 creme (texto) · #0048D6 azul elétrico · #FCFC04 amarelo ácido.
+ * Os demais tons são derivados delas (superfícies, bordas, textos secundários).
+ *   - brand  (azul elétrico #0048D6) = CAMPO DE COR em blocos grandes: botão principal, faixas,
+ *              capas, hero. Contraste ~2,5:1 sobre o marinho — NUNCA usar como cor de texto (text-brand é proibido).
+ *   - accent (amarelo ácido #FCFC04) = O QUE ESTÁ ATIVO/ATUAL: foco, progresso, aula atual,
+ *              item de navegação ativo, destaques pontuais. Texto sobre ele: accent-fg (marinho).
+ *   - warning é LARANJA, para não se confundir com o amarelo da marca.
  */
 
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Superfícies (do fundo para a frente) */
-  --xf-color-canvas: oklch(0.145 0.012 275);
-  --xf-color-surface: oklch(0.19 0.014 275);
-  --xf-color-surface-raised: oklch(0.23 0.016 275);
-  --xf-color-surface-hover: oklch(0.27 0.018 275);
-  --xf-color-border: oklch(0.3 0.016 275);
-  --xf-color-border-strong: oklch(0.4 0.02 275);
+  /* Superfícies (do fundo para a frente) — base azul-marinho; derivados no mesmo matiz */
+  --xf-color-canvas: #071426; /* OFICIAL: azul-marinho */
+  --xf-color-surface: #0b1b31;
+  --xf-color-surface-raised: #11243f;
+  --xf-color-surface-hover: #182e4d;
+  --xf-color-border: #223a5c;
+  --xf-color-border-strong: #5a7397;
 
   /* Texto */
-  --xf-color-fg: oklch(0.97 0.004 275);
-  --xf-color-fg-muted: oklch(0.76 0.012 275);
-  --xf-color-fg-subtle: oklch(0.6 0.014 275);
+  --xf-color-fg: #f4f1e8; /* OFICIAL: creme */
+  --xf-color-fg-muted: #c4c0b4;
+  --xf-color-fg-subtle: #a19f97;
 
-  /* Marca (provisória) */
-  --xf-color-accent: oklch(0.63 0.22 18);
-  --xf-color-accent-hover: oklch(0.68 0.21 18);
-  --xf-color-accent-fg: oklch(0.99 0 0);
-  --xf-color-accent-soft: oklch(0.63 0.22 18 / 0.16);
+  /* Marca — azul elétrico (campo de cor, nunca texto) */
+  --xf-color-brand: #0048d6; /* OFICIAL: azul elétrico */
+  --xf-color-brand-hover: #0a56f0;
+  --xf-color-brand-fg: #f4f1e8;
+
+  /* Destaque — amarelo ácido (ativo/atual) */
+  --xf-color-accent: #fcfc04; /* OFICIAL: amarelo ácido */
+  --xf-color-accent-hover: #ffff6b;
+  --xf-color-accent-fg: #071426;
+  --xf-color-accent-soft: #fcfc041f;
 
   /* Estados */
-  --xf-color-success: oklch(0.74 0.15 155);
-  --xf-color-warning: oklch(0.82 0.14 80);
-  --xf-color-warning-soft: oklch(0.82 0.14 80 / 0.12);
-  --xf-color-danger: oklch(0.66 0.2 25);
-  --xf-color-danger-soft: oklch(0.66 0.2 25 / 0.12);
-  --xf-color-focus: oklch(0.78 0.13 250);
-  --xf-color-scrim: oklch(0.1 0.01 275 / 0.72);
+  --xf-color-success: #3ddc84;
+  --xf-color-warning: #ff7a1a;
+  --xf-color-warning-soft: #ff7a1a1f;
+  --xf-color-danger: #ff5c4d;
+  --xf-color-danger-soft: #ff5c4d1f;
+  --xf-color-focus: #fcfc04;
+  --xf-color-scrim: #071426bf;
   /* Fundo do vídeo (faixas laterais/superiores quando a proporção difere da tela) */
-  --xf-color-video-bg: oklch(0 0 0);
+  --xf-color-video-bg: #000000;
 
-  /* Gradientes */
-  --xf-gradient-hero:
-    radial-gradient(120% 80% at 85% 0%, oklch(0.63 0.22 18 / 0.22) 0%, transparent 55%),
-    radial-gradient(90% 70% at 0% 100%, oklch(0.55 0.15 275 / 0.18) 0%, transparent 60%);
-  --xf-gradient-card: linear-gradient(160deg, oklch(0.27 0.02 275) 0%, oklch(0.2 0.014 275) 100%);
-  --xf-gradient-shimmer: linear-gradient(
-    90deg,
-    transparent 0%,
-    oklch(1 0 0 / 0.05) 50%,
-    transparent 100%
-  );
+  /* ÚNICO degradê permitido (Etapa 5.5): leitura sobre a imagem do hero. Aplicado sobre a imagem,
+     da esquerda: marinho sólido até 25% da largura da imagem (onde o texto pode encostar) e
+     transparente aos 85%. Não usar como decoração em nenhum outro lugar. */
+  --xf-gradient-hero-read: linear-gradient(90deg, var(--xf-color-canvas) 0%, var(--xf-color-canvas) 25%, transparent 85%);
 
-  /* Sombras */
-  --xf-shadow-card: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 18px 40px -20px oklch(0 0 0 / 0.7);
-  --xf-shadow-pop: 0 24px 60px -20px oklch(0 0 0 / 0.8);
+  /* Sombras: só para elementos flutuantes (menus, diálogos). Cartões não têm sombra. */
+  --xf-shadow-card: none;
+  --xf-shadow-pop: 0 0 0 1px var(--xf-color-border), 0 24px 48px -16px #000000e6;
+  /* Assinatura da marca: barra amarela de 3 px na base (hover do botão principal, item ativo). */
+  --xf-shadow-bar: inset 0 -3px 0 0 var(--xf-color-accent);
+  /* A mesma assinatura na vertical: item ativo da navegação (barra colada à borda esquerda). */
+  --xf-shadow-bar-start: inset 3px 0 0 0 var(--xf-color-accent);
 }
 
 :root {
-  /* Tipografia */
-  --xf-font-sans: "Manrope Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  /* Tipografia
+   *   sans    — Archivo (eixos de peso e largura): textos e interface.
+   *   display — Archivo expandida: títulos (use o utilitário `font-display`).
+   *   mono    — JetBrains Mono: números, durações, rótulos, caminhos. */
+  --xf-font-sans: "Archivo Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --xf-font-mono: "JetBrains Mono Variable", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --xf-font-display-stretch: 125%;
 
-  /* Raios */
-  --xf-radius-sm: 6px;
-  --xf-radius-md: 10px;
-  --xf-radius-lg: 16px;
-  --xf-radius-xl: 24px;
+  /* Raios — brutalista: cantos retos. Pílulas (rounded-full) continuam disponíveis
+     para trilhos do player e indicadores circulares. */
+  --xf-radius-sm: 0px;
+  --xf-radius-md: 2px;
+  --xf-radius-lg: 2px;
+  --xf-radius-xl: 2px;
 
   /* Movimento — discreto por padrão */
   --xf-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -98,6 +113,9 @@
   --color-fg: var(--xf-color-fg);
   --color-fg-muted: var(--xf-color-fg-muted);
   --color-fg-subtle: var(--xf-color-fg-subtle);
+  --color-brand: var(--xf-color-brand);
+  --color-brand-hover: var(--xf-color-brand-hover);
+  --color-brand-fg: var(--xf-color-brand-fg);
   --color-accent: var(--xf-color-accent);
   --color-accent-hover: var(--xf-color-accent-hover);
   --color-accent-fg: var(--xf-color-accent-fg);
@@ -114,6 +132,31 @@
   --color-current: currentColor;
 
   --font-sans: var(--xf-font-sans);
+  --font-mono: var(--xf-font-mono);
+
+  /* Escala tipográfica (tamanho / entrelinha / espaçamento entre letras) */
+  --text-display-xl: 3.5rem; /* 56px — título principal */
+  --text-display-xl--line-height: 0.95;
+  --text-display-xl--letter-spacing: -0.03em;
+  --text-display-lg: 3rem; /* 48px */
+  --text-display-lg--line-height: 1;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-title: 2.5rem; /* 40px — título de página */
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.025em;
+  --text-section: 1.25rem; /* 20px — título de seção */
+  --text-section--line-height: 1.2;
+  --text-section--letter-spacing: -0.01em;
+  --text-body: 0.9375rem; /* 15px — corpo */
+  --text-body--line-height: 1.55;
+  --text-body-sm: 0.875rem; /* 14px */
+  --text-body-sm--line-height: 1.5;
+  --text-meta: 0.75rem; /* 12px — dados em mono */
+  --text-meta--line-height: 1.4;
+  --text-meta--letter-spacing: 0.02em;
+  --text-micro: 0.6875rem; /* 11px — rótulos em maiúsculas */
+  --text-micro--line-height: 1.3;
+  --text-micro--letter-spacing: 0.12em;
 
   --radius-sm: var(--xf-radius-sm);
   --radius-md: var(--xf-radius-md);
@@ -122,6 +165,8 @@
 
   --shadow-card: var(--xf-shadow-card);
   --shadow-pop: var(--xf-shadow-pop);
+  --shadow-bar: var(--xf-shadow-bar);
+  --shadow-bar-start: var(--xf-shadow-bar-start);
 
   --ease-out: var(--xf-ease-out);
 }

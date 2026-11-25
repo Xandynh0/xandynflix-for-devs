@@ -621,16 +621,16 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
       {/* contexto no topo, só em tela cheia (fora dela, o cabeçalho da página mostra) */}
       {fullscreen && controlsVisible && (
         <div className="absolute inset-x-0 top-0 bg-scrim px-6 py-3">
-          <p className="truncate text-sm font-semibold text-fg">{ctx.lesson.title}</p>
-          <p className="truncate text-xs text-fg-muted">{[ctx.modules.at(-1)?.title, ctx.course.title].filter(Boolean).join(" · ")}</p>
+          <p className="font-display truncate text-[15px] text-fg">{ctx.lesson.title}</p>
+          <p className="font-data mt-0.5 truncate text-meta text-fg-muted">{[ctx.modules.at(-1)?.title, ctx.course.title].filter(Boolean).join(" · ")}</p>
         </div>
       )}
 
       {/* estados centrais */}
       {recovering && !error && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center" role="status" aria-live="polite">
-          <div className="flex flex-col items-center gap-3 rounded-lg bg-scrim px-5 py-4 text-center">
-            <Spinner className="size-7 text-fg" />
+          <div className="flex flex-col items-center gap-3 border border-border bg-surface px-6 py-5 text-center shadow-pop">
+            <Spinner className="size-7 text-accent" />
             <span className="text-sm text-fg">
               {recovering.code === "changed"
                 ? "O vídeo mudou no Google Drive. Reabrindo…"
@@ -639,7 +639,7 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
                   : "Conexão interrompida. Reconectando…"}
             </span>
             {recovering.of > 1 && (
-              <span className="text-xs tabular-nums text-fg-muted">
+              <span className="font-data text-meta tabular-nums text-fg-muted">
                 Tentativa {recovering.attempt} de {recovering.of}
               </span>
             )}
@@ -648,27 +648,27 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
       )}
       {uncachedNotice && !recovering && (
         <div className="pointer-events-none absolute inset-x-0 top-4 flex justify-center px-4" role="status" aria-live="assertive">
-          <p className="rounded-md bg-surface px-4 py-2 text-sm text-fg shadow-pop">Este trecho ainda não foi carregado e não está disponível sem conexão.</p>
+          <p className="border-l-[3px] border-warning bg-surface px-4 py-2.5 text-sm text-fg shadow-pop">Este trecho ainda não foi carregado e não está disponível sem conexão.</p>
         </div>
       )}
       {!error && !ended && !recovering && showLoading && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center" role="status" aria-live="polite">
-          <div className="flex flex-col items-center gap-3 rounded-lg bg-scrim px-5 py-4">
-            <Spinner className="size-7 text-fg" />
+          <div className="flex flex-col items-center gap-3 border border-border bg-surface px-6 py-5 shadow-pop">
+            <Spinner className="size-7 text-accent" />
             <span className="text-sm text-fg-muted">{slow ? "A conexão está lenta. Continuando a carregar…" : "Carregando…"}</span>
           </div>
         </div>
       )}
       {!error && !ended && needsGesture && !playing && !showLoading && (
-        <button onClick={play} aria-label="Reproduzir" className="absolute inset-0 m-auto grid size-20 place-items-center rounded-full bg-scrim text-fg transition-fast hover:bg-accent">
+        <button onClick={play} aria-label="Reproduzir" className="absolute inset-0 m-auto grid size-20 place-items-center bg-accent text-accent-fg shadow-pop transition-fast hover:bg-accent-hover">
           <PlayIcon width={36} height={36} />
         </button>
       )}
       {error && (
         <div className="absolute inset-0 grid place-items-center bg-scrim p-6" role="alert">
-          <div className="flex max-w-md flex-col items-center gap-4 rounded-lg border border-border bg-surface px-8 py-6 text-center shadow-pop">
+          <div className="flex max-w-md flex-col items-center gap-4 border border-border border-t-[3px] border-t-danger bg-surface px-8 py-7 text-center shadow-pop">
             <AlertIcon width={28} height={28} className="text-danger" />
-            <p className="text-[15px] font-semibold text-fg">{error.message}</p>
+            <p className="font-display text-[18px] leading-snug text-fg">{error.message}</p>
             {error.retry === "when_online" && (
               <p className="text-sm text-fg-muted">
                 {cachedSec.length > 0 ? "Escolha na barra um trecho marcado como disponível, ou tente de novo quando a conexão voltar." : "A reprodução continua do mesmo ponto quando a conexão voltar."}
@@ -690,13 +690,13 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
       )}
       {ended && !error && (
         <div className="absolute inset-0 grid place-items-center bg-scrim p-6" role="dialog" aria-label={ctx.next ? "Fim da aula" : "Fim do curso"}>
-          <div className="flex max-w-lg flex-col items-center gap-5 rounded-lg border border-border bg-surface px-10 py-8 text-center shadow-pop">
+          <div className="flex max-w-lg flex-col items-center gap-5 border border-border border-b-[3px] border-b-accent bg-surface px-10 py-8 text-center shadow-pop">
             {ctx.next ? (
               <>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle">Fim da aula</p>
+                <p className="font-data text-micro uppercase text-fg-subtle">Fim da aula</p>
                 <div>
-                  <p className="text-sm text-fg-muted">A seguir</p>
-                  <p className="mt-1 text-xl font-bold text-fg">
+                  <p className="font-data text-micro uppercase text-fg-subtle">A seguir</p>
+                  <p className="font-display mt-2 text-section text-fg">
                     {ctx.next.number ? `${ctx.next.number} · ` : ""}
                     {ctx.next.title}
                   </p>
@@ -713,7 +713,7 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
               </>
             ) : (
               <>
-                <p className="text-2xl font-extrabold tracking-[-0.02em] text-fg">Fim do curso</p>
+                <p className="font-display text-title text-fg">Fim do curso</p>
                 <p className="text-sm text-fg-muted">Esta é a última aula de {ctx.course.title}.</p>
                 <Button variant="primary" size="lg" onClick={onBack} autoFocus>
                   Voltar ao curso
@@ -777,12 +777,12 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
               className="w-24"
             />
           </div>
-          <span className="ml-3 text-xs font-semibold tabular-nums text-fg-muted" aria-label="Tempo">
+          <span className="font-data ml-3 text-meta tabular-nums text-fg-muted" aria-label="Tempo">
             {formatClock(shownTime)} / {formatClock(duration)}
           </span>
           {cacheMode && cached.data !== undefined && (
-            <span className="ml-3 flex min-w-0 items-center gap-1.5 truncate text-xs text-fg-muted" aria-label="Disponível sem conexão">
-              <span aria-hidden="true" className="inline-block h-1 w-3 shrink-0 rounded-full bg-success" />
+            <span className="font-data ml-3 flex min-w-0 items-center gap-1.5 truncate text-meta text-fg-muted" aria-label="Disponível sem conexão">
+              <span aria-hidden="true" className="inline-block h-1 w-3 shrink-0 bg-success" />
               {cachedSec.length === 0
                 ? "Nada desta aula disponível sem conexão"
                 : cachedShare >= 0.999
@@ -798,7 +798,7 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
                 aria-expanded={rateMenu}
                 aria-label={`Velocidade: ${formatRate(p.rate)}`}
                 onClick={() => setRateMenu((o) => !o)}
-                className="h-9 rounded-md px-2.5 text-sm font-bold tabular-nums text-fg transition-fast hover:bg-fg/10"
+                className="font-data h-9 rounded-md px-2.5 text-meta font-bold tabular-nums text-fg transition-fast hover:bg-fg/10 aria-expanded:text-accent"
               >
                 {formatRate(p.rate)}
               </button>
@@ -811,7 +811,7 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
                       role="menuitemradio"
                       aria-checked={r === p.rate}
                       onClick={() => setRate(r)}
-                      className={`block w-full whitespace-nowrap rounded-sm px-3 py-1.5 text-left text-sm tabular-nums transition-fast hover:bg-surface-hover ${r === p.rate ? "font-bold text-accent" : "text-fg"}`}
+                      className={`font-data block w-full whitespace-nowrap px-3 py-1.5 text-left text-meta tabular-nums transition-fast hover:bg-surface-hover ${r === p.rate ? "font-bold text-accent" : "text-fg"}`}
                     >
                       {formatRate(r)}
                       {r === 1 ? " (normal)" : ""}
@@ -841,7 +841,7 @@ function CtrlButton({ label, onClick, disabled, pressed, children }: { label: st
       aria-pressed={pressed}
       onClick={onClick}
       disabled={disabled}
-      className="grid size-9 place-items-center rounded-md text-fg transition-fast hover:bg-fg/10 disabled:pointer-events-none disabled:opacity-35"
+      className="grid size-9 place-items-center rounded-md text-fg transition-fast hover:bg-fg/10 aria-pressed:text-accent disabled:pointer-events-none disabled:opacity-35"
     >
       {children}
     </button>

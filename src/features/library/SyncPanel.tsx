@@ -17,13 +17,13 @@ export const PHASE_LABEL: Record<SyncPhase, string> = {
 export function SyncProgressView({ p }: { p: SyncProgress }) {
   const cancel = useCancelSync();
   return (
-    <div className="rounded-lg border border-border bg-surface p-5" role="status" aria-live="polite">
+    <div className="border border-border bg-surface p-5" role="status" aria-live="polite">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Spinner className="size-5 text-accent" />
           <div>
-            <p className="font-semibold">{PHASE_LABEL[p.phase] ?? "Sincronizando…"}</p>
-            <p className="text-xs text-fg-subtle">
+            <p className="font-bold">{PHASE_LABEL[p.phase] ?? "Sincronizando…"}</p>
+            <p className="font-data mt-0.5 text-meta text-fg-subtle">
               {p.mode === "incremental" ? "Sincronização rápida" : "Sincronização completa"} · {formatSeconds(p.elapsedMs)}
             </p>
           </div>
@@ -32,10 +32,11 @@ export function SyncProgressView({ p }: { p: SyncProgress }) {
           Cancelar
         </Button>
       </div>
-      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface-raised">
-        <div className="skeleton h-full w-full bg-accent-soft" />
+      {/* Total desconhecido durante a varredura: barra amarela pulsando (como a abertura do app). */}
+      <div className="mt-4 h-[3px] overflow-hidden bg-surface-raised">
+        <div className="h-full w-full bg-accent animate-pulse motion-reduce:animate-none" />
       </div>
-      <dl className="mt-4 grid grid-cols-4 gap-3 text-sm">
+      <dl className="mt-4 grid grid-cols-4 gap-3">
         <Stat label="Pastas lidas" value={formatNumber(p.foldersScanned)} />
         <Stat label="Itens" value={formatNumber(p.itemsFound)} />
         <Stat label="Vídeos" value={formatNumber(p.videosFound)} />
@@ -48,8 +49,8 @@ export function SyncProgressView({ p }: { p: SyncProgress }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-fg-subtle">{label}</dt>
-      <dd className="font-semibold tabular-nums">{value}</dd>
+      <dt className="font-data text-micro uppercase text-fg-subtle">{label}</dt>
+      <dd className="font-data mt-1 text-[15px] font-bold tabular-nums text-fg">{value}</dd>
     </div>
   );
 }
@@ -67,10 +68,10 @@ export function SyncResultView({ result }: { result: SyncFinished }) {
     const changed = (run.added ?? 0) + (run.updated ?? 0) + (run.moved ?? 0) + (run.removed ?? 0) + (run.restored ?? 0);
     const ms = durationOf(run);
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-success/25 bg-surface p-5" role="status">
+      <div className="flex items-start gap-3 border-l-[3px] border-success bg-surface p-5" role="status">
         <CheckIcon className="mt-0.5 shrink-0 text-success" />
         <div className="text-sm">
-          <p className="font-semibold">
+          <p className="font-bold">
             Sincronização concluída{ms != null ? ` em ${formatSeconds(ms)}` : ""}
             {run.effectiveMode === "full" ? " (completa)" : ""}.
           </p>
@@ -95,13 +96,13 @@ export function SyncResultView({ result }: { result: SyncFinished }) {
   const cancelled = result.error?.code === "cancelled";
   return (
     <div
-      className={`flex items-start justify-between gap-4 rounded-lg border p-5 text-sm ${cancelled ? "border-border bg-surface" : "border-danger/25 bg-danger-soft"}`}
+      className={`flex items-start justify-between gap-4 border-l-[3px] p-5 text-sm ${cancelled ? "border-border-strong bg-surface" : "border-danger bg-danger-soft"}`}
       role="status"
     >
       <div className="flex gap-3">
         <AlertIcon className={`mt-0.5 shrink-0 ${cancelled ? "text-fg-subtle" : "text-danger"}`} />
         <div>
-          <p className="font-semibold">{cancelled ? "Sincronização cancelada." : "A sincronização não foi concluída."}</p>
+          <p className="font-bold">{cancelled ? "Sincronização cancelada." : "A sincronização não foi concluída."}</p>
           <p className="mt-1 text-fg-muted">
             {cancelled ? "" : `${result.error?.message ?? "Erro desconhecido."} `}O catálogo anterior foi mantido sem alterações.
           </p>

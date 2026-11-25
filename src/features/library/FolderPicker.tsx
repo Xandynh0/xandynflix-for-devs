@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "../../components/ui/Button";
+import { Button, IconButton } from "../../components/ui/Button";
 import { ChevronRightIcon, CloseIcon, FolderIcon, ShieldIcon } from "../../components/ui/icons";
-import { Notice } from "../../components/ui/Surface";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui/states";
+import { Eyebrow, Notice } from "../../components/ui/Surface";
 import { api, toAppError, type FolderEntry } from "../../lib/ipc";
 import { useChooseRoot } from "./useLibrary";
 
@@ -41,26 +42,24 @@ export function FolderPicker({ onClose, currentRootName }: { onClose: () => void
         role="dialog"
         aria-modal="true"
         aria-labelledby="picker-title"
-        className="flex h-[min(640px,85vh)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none"
+        className="flex h-[min(640px,85vh)] w-full max-w-xl flex-col overflow-hidden border border-border border-t-[3px] border-t-brand bg-surface shadow-pop outline-none"
       >
         <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
           <div>
-            <h2 id="picker-title" className="text-lg font-bold">
+            <Eyebrow>Meu Drive · somente leitura</Eyebrow>
+            <h2 id="picker-title" className="font-display mt-2 text-section text-fg">
               Escolher pasta da biblioteca
             </h2>
-            <p className="mt-0.5 text-sm text-fg-subtle">Meu Drive · somente leitura</p>
           </div>
-          <button aria-label="Fechar" className="rounded-md p-1.5 text-fg-subtle transition-fast hover:bg-surface-raised hover:text-fg" onClick={onClose}>
-            <CloseIcon />
-          </button>
+          <IconButton label="Fechar" size="sm" icon={<CloseIcon width={18} height={18} />} onClick={onClose} />
         </header>
 
-        <nav aria-label="Caminho" className="flex flex-wrap items-center gap-1 border-b border-border px-6 py-3 text-sm">
+        <nav aria-label="Caminho" className="font-data flex flex-wrap items-center gap-1 border-b border-border px-6 py-3 text-meta">
           {trail.map((c, i) => (
             <span key={`${c.id}-${i}`} className="flex items-center gap-1">
               {i > 0 && <ChevronRightIcon width={14} height={14} className="text-fg-subtle" />}
               <button
-                className={`rounded-sm px-1 transition-fast ${i === trail.length - 1 ? "font-semibold text-fg" : "text-fg-muted hover:text-fg"}`}
+                className={`px-1 transition-fast ${i === trail.length - 1 ? "font-bold text-fg" : "text-fg-muted underline-offset-4 hover:text-fg hover:underline"}`}
                 disabled={i === trail.length - 1}
                 onClick={() => {
                   setConfirming(false);
@@ -75,7 +74,7 @@ export function FolderPicker({ onClose, currentRootName }: { onClose: () => void
 
         {confirming ? (
           <div className="flex-1 overflow-y-auto px-6 py-6">
-            <h3 className="text-base font-bold">Usar “{here.name}” como biblioteca?</h3>
+            <h3 className="font-display text-section text-fg">Usar “{here.name}” como biblioteca?</h3>
             <ul className="mt-4 space-y-3 text-sm text-fg-muted">
               <li className="flex gap-2.5">
                 <ShieldIcon className="mt-0.5 shrink-0 text-success" width={18} height={18} />O app só lê: nada será alterado,
@@ -100,22 +99,26 @@ export function FolderPicker({ onClose, currentRootName }: { onClose: () => void
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto px-3 py-2" aria-busy={list.isPending}>
-            {list.isPending &&
-              Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton mx-3 my-2 h-9 rounded-md" aria-hidden="true" />)}
+            {list.isPending && Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="mx-3 my-2 h-9" />)}
             {list.error && (
-              <div className="px-3 py-4">
-                <Notice tone="danger">{toAppError(list.error).message}</Notice>
-                <Button size="sm" className="mt-3" onClick={() => list.refetch()}>
-                  Tentar novamente
-                </Button>
-              </div>
+              <ErrorState
+                className="mx-3 my-4"
+                title="Não foi possível abrir esta pasta."
+                message={toAppError(list.error).message}
+                onRetry={() => list.refetch()}
+                retrying={list.isFetching}
+              />
             )}
-            {list.data?.length === 0 && <p className="px-3 py-6 text-sm text-fg-subtle">Nenhuma subpasta aqui.</p>}
+            {list.data?.length === 0 && (
+              <EmptyState className="mx-3 my-4" label="Pasta" title="Nenhuma subpasta aqui.">
+                Se os cursos estão nesta pasta, use o botão abaixo.
+              </EmptyState>
+            )}
             <ul>
               {list.data?.map((f) => (
                 <li key={f.id}>
                   <button
-                    className="group flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-fast hover:bg-surface-raised"
+                    className="group flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm text-fg transition-fast hover:bg-surface-raised"
                     onClick={() => open(f)}
                   >
                     <FolderIcon className="shrink-0 text-fg-subtle group-hover:text-accent" />
@@ -129,10 +132,10 @@ export function FolderPicker({ onClose, currentRootName }: { onClose: () => void
         )}
 
         <footer className="flex items-center justify-between gap-3 border-t border-border px-6 py-4">
-          <p className="min-w-0 truncate text-sm text-fg-subtle">
+          <p className="min-w-0 truncate text-sm text-fg-muted">
             {here.id ? (
               <>
-                Pasta atual: <span className="font-semibold text-fg">{here.name}</span>
+                Pasta atual: <span className="font-bold text-fg">{here.name}</span>
               </>
             ) : (
               "Abra a pasta que contém seus cursos."

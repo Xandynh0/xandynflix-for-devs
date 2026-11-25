@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
-import { Spinner } from "../../components/ui/Spinner";
 import { Wordmark } from "../../components/ui/Wordmark";
 import { toAppError } from "../../lib/ipc";
 import { ClientConfigScreen } from "./ClientConfigScreen";
@@ -29,12 +28,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 }
 
+/** Abertura: marca no centro e, enquanto carrega, a barra amarela de assinatura pulsando. */
 function Splash({ children }: { children?: ReactNode }) {
   return (
-    <div className="grid h-full place-items-center bg-canvas bg-hero">
-      <div className="flex flex-col items-center gap-6 animate-fade-up">
-        <Wordmark className="text-3xl" />
-        {children ?? <Spinner className="size-5 text-fg-subtle" />}
+    <div className="grid h-full place-items-center bg-canvas">
+      <div className="flex flex-col items-center gap-8 animate-fade-up">
+        <Wordmark className="text-[40px]" />
+        {children ?? (
+          <span role="status" aria-label="Carregando" className="block h-[3px] w-28 bg-accent animate-pulse motion-reduce:animate-none" />
+        )}
       </div>
     </div>
   );

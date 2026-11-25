@@ -96,7 +96,7 @@ describe("catálogo: biblioteca, curso e estrutura do Drive", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar cursos" }), { target: { value: "aurora" } });
     fireEvent.click(await screen.findByRole("link", { name: /Curso Aurora/ }));
     await screen.findByRole("heading", { level: 1, name: "Curso Aurora" });
-    fireEvent.click(screen.getByRole("button", { name: "← Biblioteca" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à biblioteca" }));
     const search = await screen.findByRole("searchbox", { name: "Buscar cursos" });
     expect(search).toHaveValue("aurora");
     expect(await courseTitles()).toEqual(["Curso Aurora"]);

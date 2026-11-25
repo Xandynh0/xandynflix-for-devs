@@ -3,14 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { ArrowLeftIcon, CloseIcon, NextLessonIcon, PlayIcon, PrevLessonIcon } from "../../components/ui/icons";
-import { Notice } from "../../components/ui/Surface";
+import { Notice, Tag } from "../../components/ui/Surface";
 import { formatDuration } from "../../lib/format";
 import { api, isTauri, setWindowFullscreen, toAppError, type LessonContext, type MaterialGroupView, type MaterialView, type PlayerSource } from "../../lib/ipc";
 import { useAuthStatus } from "../auth/useAuth";
-import { MaterialRow, watchPath } from "../catalog/CoursePage";
+import { watchPath } from "../catalog/CoursePage";
 import type { FromPlayer } from "../catalog/courseViewState";
 import { TAG_LABEL } from "../catalog/labels";
 import { emitPlaybackEvent } from "./playbackEvents";
+import { PlayerMaterialRow } from "./PlayerMaterialRow";
 import { VideoPlayer } from "./VideoPlayer";
 
 /** Altura do palco: cabe na janela (menos cabeçalho e título) e respeita 16:9 da largura útil. */
@@ -102,7 +103,7 @@ export function PlayerPage() {
         <TopBar onBack={back} />
         <div className="grid flex-1 place-items-center p-8">
           <div className="flex max-w-md flex-col items-center gap-4 text-center">
-            <h1 className="text-2xl font-extrabold tracking-[-0.02em]">{e.code === "not_found" ? "Aula não encontrada" : "Não foi possível abrir a aula"}</h1>
+            <h1 className="font-display text-[28px] leading-tight tracking-[-0.02em]">{e.code === "not_found" ? "Aula não encontrada" : "Não foi possível abrir a aula"}</h1>
             <p className="text-sm text-fg-muted">{e.message}</p>
             <div className="flex gap-2">
               {e.code !== "not_found" && <Button onClick={() => ctx.refetch()}>Tentar novamente</Button>}
@@ -157,7 +158,7 @@ function TopBar({ onBack, ctx, listOpen, onToggleList }: { onBack: () => void; c
       {ctx && (
         <>
           <nav aria-label="Localização da aula" className="min-w-0 flex-1">
-            <ol className="flex min-w-0 items-center gap-1.5 text-sm text-fg-subtle">
+            <ol className="font-data flex min-w-0 items-center gap-1.5 text-meta text-fg-subtle">
               <li className="min-w-0 shrink truncate">{ctx.course.title}</li>
               {ctx.modules.map((m) => (
                 <li key={m.driveId} className="flex min-w-0 shrink items-center gap-1.5">
@@ -167,13 +168,13 @@ function TopBar({ onBack, ctx, listOpen, onToggleList }: { onBack: () => void; c
               ))}
               <li className="flex min-w-0 shrink-[0.5] items-center gap-1.5">
                 <span aria-hidden="true">›</span>
-                <span className="truncate font-semibold text-fg" aria-current="page">
+                <span className="truncate font-bold text-fg" aria-current="page">
                   {ctx.lesson.title}
                 </span>
               </li>
             </ol>
           </nav>
-          <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-subtle">
+          <span className="font-data shrink-0 text-micro uppercase tabular-nums text-fg-subtle">
             Aula {ctx.index} de {ctx.total}
           </span>
           {onToggleList && (
@@ -200,18 +201,18 @@ function LessonInfo({ ctx, offline, changed, onNavigate }: { ctx: LessonContext;
     <div className="mx-auto w-full max-w-6xl px-8 pb-12 pt-5">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle">
+          <p className="font-data text-micro uppercase text-fg-subtle">
             {[mod ? `Módulo ${mod.number ?? ""}`.trim() : null, l.number ? `Aula ${l.number}` : null].filter(Boolean).join(" · ") || "Aula"}
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-[-0.02em]">
+          <h1 className="font-display mt-2 text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]">
             {l.title}
             {l.tags.map((t) => (
-              <span key={t} className="ml-2 inline-block rounded-sm border border-border px-1.5 py-px align-middle text-[11px] font-semibold text-fg-muted">
+              <Tag key={t} className="ml-2 align-middle">
                 {TAG_LABEL[t] ?? t}
-              </span>
+              </Tag>
             ))}
           </h1>
-          <p className="mt-1 text-sm text-fg-muted">
+          <p className="font-data mt-2 text-meta text-fg-muted">
             {[mod?.title, ctx.course.title, l.durationMs != null ? formatDuration(l.durationMs) : null].filter(Boolean).join(" · ")}
           </p>
         </div>
@@ -231,20 +232,20 @@ function LessonInfo({ ctx, offline, changed, onNavigate }: { ctx: LessonContext;
       {changed && <Notice className="mt-4">Este vídeo mudou no Google Drive desde a última sincronização. Sincronize a biblioteca para atualizar o catálogo.</Notice>}
 
       {groups.length > 0 && (
-        <section aria-label="Materiais" className="mt-6 grid gap-6 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-3">
+        <section aria-label="Materiais" className="mt-8 grid gap-8 border-t border-border pt-6 sm:grid-cols-2 lg:grid-cols-3">
           {groups.map((g) => (
             <div key={g.title}>
-              <h2 className="text-sm font-semibold text-fg-muted">{g.title}</h2>
-              <ul className="mt-2 space-y-1">
+              <h2 className="font-data text-micro uppercase text-fg-subtle">{g.title}</h2>
+              <ul className="mt-3 space-y-1.5">
                 {g.items.map((a) => (
-                  <MaterialRow key={a.driveId} a={a} />
+                  <PlayerMaterialRow key={a.driveId} a={a} />
                 ))}
                 {g.groups.map((gr) => (
                   <li key={gr.driveId}>
-                    <p className="mt-2 text-xs font-semibold text-fg-subtle">{gr.title}</p>
-                    <ul className="space-y-0.5">
+                    <p className="mt-3 text-xs font-bold text-fg-muted">{gr.title}</p>
+                    <ul className="mt-1.5 space-y-1.5">
                       {gr.materials.map((a) => (
-                        <MaterialRow key={a.driveId} a={a} />
+                        <PlayerMaterialRow key={a.driveId} a={a} />
                       ))}
                     </ul>
                   </li>
@@ -275,9 +276,9 @@ function LessonList({ ctx, onClose }: { ctx: LessonContext; onClose: () => void 
     >
       <div className="flex items-start gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle">{mod ? `Módulo ${mod.number ?? ""}`.trim() : ctx.course.title}</p>
-          <h2 className="mt-0.5 truncate text-sm font-semibold">{title}</h2>
-          <p className="mt-0.5 text-xs text-fg-subtle tabular-nums">
+          <p className="font-data text-micro uppercase text-fg-subtle">{mod ? `Módulo ${mod.number ?? ""}`.trim() : ctx.course.title}</p>
+          <h2 className="mt-1 truncate text-sm font-bold">{title}</h2>
+          <p className="font-data mt-1 text-meta text-fg-subtle tabular-nums">
             {ctx.siblings.length === 1 ? "1 aula" : `${ctx.siblings.length} aulas`}
           </p>
         </div>
@@ -299,21 +300,22 @@ function LessonList({ ctx, onClose }: { ctx: LessonContext; onClose: () => void 
                 to={watchPath(ctx.course.driveId, l.driveId)}
                 replace
                 aria-current={isCurrent ? "page" : undefined}
-                className={`flex items-baseline gap-3 rounded-md border-l-2 px-3 py-2 text-sm transition-fast ${
-                  isCurrent ? "border-accent bg-accent-soft text-fg" : "border-transparent text-fg-muted hover:bg-surface-raised hover:text-fg"
+                // Aula atual: aba na cor do fundo + barra amarela de 3 px (mesma linguagem do item ativo da barra lateral).
+                className={`flex items-baseline gap-3 px-3 py-2.5 text-sm transition-fast ${
+                  isCurrent ? "bg-canvas text-fg shadow-bar-start" : "text-fg-muted hover:bg-surface-raised hover:text-fg"
                 }`}
               >
-                <span className="w-9 shrink-0 text-xs tabular-nums text-fg-subtle">{l.number ?? ""}</span>
+                <span className="font-data w-10 shrink-0 text-meta tabular-nums text-fg-subtle">{l.number ?? ""}</span>
                 <span className="min-w-0 flex-1">
                   <span className={`line-clamp-2 ${isCurrent ? "font-semibold" : ""}`}>{l.title}</span>
                   {isCurrent && (
-                    <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-accent">
+                    <span className="font-data mt-1 flex items-center gap-1.5 text-micro uppercase text-accent">
                       <PlayIcon width={10} height={10} />
                       Aula atual
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-fg-subtle">{l.durationMs != null ? formatDuration(l.durationMs) : "—"}</span>
+                <span className="font-data shrink-0 text-meta tabular-nums text-fg-subtle">{l.durationMs != null ? formatDuration(l.durationMs) : "—"}</span>
               </Link>
             </li>
           );

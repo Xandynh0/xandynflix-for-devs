@@ -14,7 +14,7 @@ sem alterar os dados originais nem o motor de sincronização.
 | 5 | Lacunas numéricas não geram aulas inexistentes (`NUMBER_GAP` é informativo) |
 | 6 | Desafio/Projeto/Exercício: apenas marcadores (`tags`), papel inalterado |
 | 7 | Correções: tipos e lógica pura (3.1), persistência e lista de pendências (3.2/3.5), sem editor |
-| 8 | Progresso oculto até a Etapa 5 |
+| 8 | Progresso oculto até a Etapa 6 |
 | 9 | Interface em GB decimal |
 
 ## Diagnóstico da biblioteca atual (agregado, sem nomes)

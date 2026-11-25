@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { HashRouter, Route, Routes } from "react-router";
 import { AuthGate } from "../features/auth/AuthGate";
 import { CoursePage } from "../features/catalog/CoursePage";
@@ -14,27 +14,54 @@ function makeQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } });
 }
 
+// Páginas de desenvolvimento (/dev/ui, /dev/capas). `import.meta.env.DEV` é `false` no build de
+// produção: o ramo e o import dinâmico são eliminados — o código não entra no app empacotado.
+const DevPages = import.meta.env.DEV ? lazy(() => import("../dev/DevPages")) : null;
+
 // Hash router: as rotas funcionam com arquivos servidos localmente pelo Tauri.
 // Roteador declarativo (sem loaders): os dados vêm do backend via React Query.
 export function App({ queryClient }: { queryClient?: QueryClient }) {
   const [client] = useState(() => queryClient ?? makeQueryClient());
   return (
     <QueryClientProvider client={client}>
-      <AuthGate>
-        <HashRouter>
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route index element={<HomePage />} />
-              <Route path="curso/:courseId" element={<CoursePage />} />
-              <Route path="estrutura" element={<DriveStructurePage />} />
-              <Route path="revisao" element={<ReviewPage />} />
-              <Route path="configuracoes" element={<SettingsPage />} />
-            </Route>
-            {/* Player em tela própria, sem a barra lateral */}
-            <Route path="assistir/:courseId/:lessonId" element={<PlayerPage />} />
-          </Routes>
-        </HashRouter>
-      </AuthGate>
+      <HashRouter>
+        <Routes>
+          {DevPages && (
+            <Route
+              path="dev/*"
+              element={
+                <Suspense fallback={null}>
+                  <DevPages />
+                </Suspense>
+              }
+            />
+          )}
+          <Route
+            path="*"
+            element={
+              <AuthGate>
+                <AppRoutes />
+              </AuthGate>
+            }
+          />
+        </Routes>
+      </HashRouter>
     </QueryClientProvider>
+  );
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<HomePage />} />
+        <Route path="curso/:courseId" element={<CoursePage />} />
+        <Route path="estrutura" element={<DriveStructurePage />} />
+        <Route path="revisao" element={<ReviewPage />} />
+        <Route path="configuracoes" element={<SettingsPage />} />
+      </Route>
+      {/* Player em tela própria, sem a barra lateral */}
+      <Route path="assistir/:courseId/:lessonId" element={<PlayerPage />} />
+    </Routes>
   );
 }
