@@ -31,6 +31,9 @@ pub use catalog_view::{
     PendingItem, PENDING_CATEGORIES,
 };
 
+pub mod player_view;
+pub use player_view::{LessonContext, LessonRef, ModuleRef, PlayableMedia};
+
 pub mod classification;
 pub use classification::{CatalogNodeRow, ClassificationOutcome, ClassificationRun, Staleness, Trigger};
 

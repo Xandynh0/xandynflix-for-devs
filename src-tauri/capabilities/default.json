@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões da janela principal: núcleo do Tauri e seletor de arquivo (importar credencial OAuth).",
+  "description": "Permissões da janela principal: núcleo do Tauri, seletor de arquivo (importar credencial OAuth) e tela cheia da janela (player).",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:allow-open"]
+  "permissions": ["core:default", "dialog:allow-open", "core:window:allow-set-fullscreen"]
 }

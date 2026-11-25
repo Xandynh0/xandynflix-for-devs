@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-estudos-core = { path = "../core" }
+estudos-core = { path = "../core", features = ["diagnostics"] }
 estudos-store = { path = "../store" }
 estudos-sync = { path = "../sync" }
 tokio-util = "0.7"
@@ -19,3 +19,6 @@ futures-util.workspace = true
 bytes.workspace = true
 clap = { version = "4", features = ["derive"] }
 rand = "0.8"
+md-5 = "0.10"
+hex = "0.4"
+base64 = "0.22"

@@ -1,5 +1,5 @@
 // Catálogo FICTÍCIO do backend simulado (navegador e testes). Nenhum nome real.
-import type { CourseCard, CourseDetail, DriveEntry, DriveListing, LessonView, MaterialView, ModuleView, PendingItem } from "./ipc";
+import type { CourseCard, CourseDetail, DriveEntry, DriveListing, LessonContext, LessonRef, LessonView, MaterialView, ModuleView, PendingItem } from "./ipc";
 
 const MIN = 60_000;
 
@@ -144,6 +144,39 @@ export function mockCourse(id: string): CourseDetail | null {
     modules,
     materials: [],
     groups: (c.groups ?? []).map((g) => ({ driveId: g.id, title: g.t, materials: g.materials })),
+  };
+}
+
+/** Contexto da aula para o player: mesma ordem da página do curso (aulas soltas, depois módulos). */
+export function mockLessonContext(courseId: string, lessonId: string): LessonContext | null {
+  const d = mockCourse(courseId);
+  if (!d) return null;
+  type F = { lesson: LessonView; path: ModuleView[]; siblings: LessonView[] };
+  const flat: F[] = d.lessons.map((l) => ({ lesson: l, path: [], siblings: d.lessons }));
+  const walk = (m: ModuleView, path: ModuleView[]) => {
+    const p = [...path, m];
+    m.lessons.forEach((l) => flat.push({ lesson: l, path: p, siblings: m.lessons }));
+    m.modules.forEach((s) => walk(s, p));
+  };
+  d.modules.forEach((m) => walk(m, []));
+  const i = flat.findIndex((f) => f.lesson.driveId === lessonId);
+  if (i < 0) return null;
+  const ref = (f: F): LessonRef => ({ driveId: f.lesson.driveId, title: f.lesson.title, number: f.lesson.number, moduleTitle: f.path.at(-1)?.title ?? null });
+  const f = flat[i];
+  const imm = f.path.at(-1);
+  return {
+    course: d.course,
+    lesson: f.lesson,
+    modules: f.path.map((m) => ({ driveId: m.driveId, title: m.title, number: m.number })),
+    siblings: f.siblings,
+    index: i + 1,
+    total: flat.length,
+    previous: i > 0 ? ref(flat[i - 1]) : null,
+    next: i + 1 < flat.length ? ref(flat[i + 1]) : null,
+    moduleMaterials: imm?.materials ?? [],
+    moduleGroups: imm?.groups ?? [],
+    courseMaterials: d.materials,
+    courseGroups: d.groups,
   };
 }
 

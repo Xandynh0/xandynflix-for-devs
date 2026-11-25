@@ -3,10 +3,11 @@
 use crate::error::{CmdError, CmdResult};
 use estudos_core::cache::BlockCache;
 use estudos_core::drive::DriveClient;
-use estudos_core::proxy::ProxyHandle;
+use estudos_core::proxy::{MediaInfo, MediaResolver, ProxyConfig, ProxyHandle};
 use estudos_core::{auth, paths, proxy};
-use estudos_store::{OpenReport, Store};
+use estudos_store::{OpenReport, PlayableMedia, Store};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,6 +18,56 @@ pub const MAX_CACHE_LIMIT: u64 = 500_000_000_000;
 pub mod keys {
     pub const CACHE_LIMIT: &str = "cache_limit_bytes";
     pub const ACCOUNT: &str = "account";
+    pub const PLAYER_PREFS: &str = "player_prefs";
+}
+
+/// Lista de permissão do proxy a partir do banco: só aulas visíveis da biblioteca ATIVA.
+/// Reconstruída quando a raiz ativa, a última sincronização ou a última classificação mudam
+/// (verificado a cada consulta; custo: uma consulta indexada).
+pub struct LibraryResolver {
+    store: Arc<Store>,
+    snapshot: std::sync::Mutex<Option<(Generation, Lessons)>>,
+}
+
+/// (raiz ativa, última sincronização concluída, última classificação concluída).
+type Generation = (i64, Option<i64>, Option<i64>);
+type Lessons = Arc<HashMap<String, PlayableMedia>>;
+
+impl LibraryResolver {
+    pub fn new(store: Arc<Store>) -> Self {
+        Self { store, snapshot: std::sync::Mutex::new(None) }
+    }
+
+    /// Aulas permitidas agora (vazio sem biblioteca ativa).
+    pub fn lessons(&self) -> anyhow::Result<Lessons> {
+        let Some(root) = self.store.active_root()? else { return Ok(Arc::new(HashMap::new())) };
+        let (sync, class) = self.store.catalog_generation(root.id)?;
+        let generation = (root.id, sync, class);
+        if let Some((g, m)) = self.snapshot.lock().unwrap().as_ref() {
+            if *g == generation {
+                return Ok(m.clone());
+            }
+        }
+        let m = Arc::new(self.store.playable_lessons(root.id)?);
+        *self.snapshot.lock().unwrap() = Some((generation, m.clone()));
+        Ok(m)
+    }
+
+    pub fn lesson(&self, id: &str) -> anyhow::Result<Option<PlayableMedia>> {
+        Ok(self.lessons()?.get(id).cloned())
+    }
+}
+
+impl MediaResolver for LibraryResolver {
+    fn resolve(&self, file_id: &str) -> anyhow::Result<Option<MediaInfo>> {
+        Ok(self.lesson(file_id)?.map(|m| MediaInfo {
+            size: m.size.and_then(|s| u64::try_from(s).ok()),
+            md5: m.md5,
+            head_revision_id: m.head_revision_id,
+            extension: m.extension,
+            mime_type: m.mime_type,
+        }))
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -52,6 +103,7 @@ pub struct RunningSync {
 pub struct AppState {
     pub store: Arc<Store>,
     pub cache: Arc<BlockCache>,
+    pub resolver: Arc<LibraryResolver>,
     pub db_report: OpenReport,
     pub session: tokio::sync::Mutex<Option<Session>>,
     pub login_cancel: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
@@ -74,8 +126,10 @@ impl AppState {
         }
         let limit = store.get_setting::<u64>(keys::CACHE_LIMIT)?.unwrap_or(DEFAULT_CACHE_LIMIT);
         let cache = BlockCache::open(paths::cache_dir(), limit)?;
+        let store = Arc::new(store);
         Ok(Self {
-            store: Arc::new(store),
+            resolver: Arc::new(LibraryResolver::new(store.clone())),
+            store,
             cache: Arc::new(cache),
             db_report,
             session: tokio::sync::Mutex::new(None),
@@ -148,7 +202,9 @@ impl AppState {
             Err(_) => (self.cached_account().unwrap_or(Account { name: None, email: None }), true),
         };
 
-        let proxy = proxy::start(drive.clone(), self.cache.clone()).await?;
+        // Proxy restrito às aulas da biblioteca ativa; sem conexão, serve só o cache.
+        let config = ProxyConfig { resolver: Some(self.resolver.clone()), offline, diagnostics: false };
+        let proxy = proxy::start_with(drive.clone(), self.cache.clone(), config).await?;
         let status = AuthStatus::SignedIn { account: account.clone(), offline };
         let mut guard = self.session.lock().await;
         if let Some(old) = guard.take() {
@@ -239,6 +295,54 @@ mod tests {
             serde_json::to_value(AuthStatus::SignedIn { account: acc, offline: true }).unwrap(),
             json!({"state": "signed_in", "account": {"name": "Ana", "email": "a@b.c"}, "offline": true})
         );
+    }
+
+    /// A lista de permissão segue a biblioteca ATIVA e só contém aulas.
+    #[test]
+    fn library_resolver_allows_only_lessons_of_active_root() {
+        use estudos_store::{CatalogItem, CommitRequest, Trigger};
+        use std::collections::HashMap;
+        let item = |id: &str, parent: Option<&str>, name: &str, video: bool| CatalogItem {
+            drive_id: id.into(),
+            parent_drive_id: parent.map(Into::into),
+            name: name.into(),
+            mime_type: if video { "video/mp4" } else { "application/vnd.google-apps.folder" }.into(),
+            kind: if video { "video" } else { "folder" }.into(),
+            size: video.then_some(10),
+            md5: video.then(|| "m".into()),
+            modified_time: None,
+            head_revision_id: video.then(|| "r".into()),
+            extension: video.then(|| "mp4".into()),
+            duration_ms: None,
+            width: None,
+            height: None,
+            can_download: Some(true),
+            shortcut_target_id: None,
+        };
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let root = store.set_active_root("R", "Acervo").unwrap();
+        let run = store.begin_run(root.id, "full").unwrap();
+        let items: HashMap<String, CatalogItem> = [
+            item("R", None, "Acervo", false),
+            item("C", Some("R"), "01 - Curso Fictício", false),
+            item("M", Some("C"), "Mod 01 - Um", false),
+            item("V", Some("M"), "1.1 - Aula fictícia.mp4", true),
+        ]
+        .into_iter()
+        .map(|i| (i.drive_id.clone(), i))
+        .collect();
+        store
+            .commit_sync(&CommitRequest { root_id: root.id, run_id: run, effective_mode: "full", new_token: "t", changes_seen: 0, requests: 1, note: None, root_name: "Acervo" }, &items)
+            .unwrap();
+        store.classify_root(root.id, Trigger::AfterSync, Some(run)).unwrap();
+        let r = LibraryResolver::new(store.clone());
+        let info = r.resolve("V").unwrap().unwrap();
+        assert_eq!((info.size, info.head_revision_id.as_deref()), (Some(10), Some("r")));
+        assert!(r.resolve("M").unwrap().is_none(), "módulo não é aula");
+        assert!(r.resolve("desconhecido").unwrap().is_none());
+        // troca de biblioteca: a aula da raiz anterior deixa de ser permitida na hora
+        store.set_active_root("R2", "Outro").unwrap();
+        assert!(r.resolve("V").unwrap().is_none());
     }
 
     #[test]

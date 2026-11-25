@@ -92,3 +92,69 @@ export const CheckIcon = (p: P) => (
     <path d="m5 12 5 5 9-10" />
   </svg>
 );
+
+// ---- Player ----
+export const PauseIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 4.5h3.5v15H7zM13.5 4.5H17v15h-3.5z" fill="currentColor" stroke="none" />
+  </svg>
+);
+export const VolumeIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+);
+export const VolumeLowIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6" />
+  </svg>
+);
+export const VolumeMuteIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" />
+    <path d="m16 9.5 5 5M21 9.5l-5 5" />
+  </svg>
+);
+export const FullscreenIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+  </svg>
+);
+export const ExitFullscreenIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+  </svg>
+);
+export const Back10Icon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5" />
+    <path d="M4 4v4.5h4.5" />
+    <text x="12" y="15.5" textAnchor="middle" fontSize="7" fontWeight="700" fill="currentColor" stroke="none">10</text>
+  </svg>
+);
+export const Forward10Icon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5" />
+    <path d="M20 4v4.5h-4.5" />
+    <text x="12" y="15.5" textAnchor="middle" fontSize="7" fontWeight="700" fill="currentColor" stroke="none">10</text>
+  </svg>
+);
+export const PrevLessonIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 5v14" />
+    <path d="M18.5 5.5v13L9 12Z" fill="currentColor" stroke="none" />
+  </svg>
+);
+export const NextLessonIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M18 5v14" />
+    <path d="M5.5 5.5v13L15 12Z" fill="currentColor" stroke="none" />
+  </svg>
+);
+export const ArrowLeftIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+);

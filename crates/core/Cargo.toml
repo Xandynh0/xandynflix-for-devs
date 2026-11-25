@@ -3,6 +3,10 @@ name = "estudos-core"
 version = "0.1.0"
 edition = "2021"
 
+[features]
+# Rota /stats do proxy (só ferramentas da Etapa 0: stage0 e harness). O app NÃO habilita.
+diagnostics = []
+
 [dependencies]
 anyhow.workspace = true
 thiserror.workspace = true
@@ -22,3 +26,6 @@ url = "2"
 open = "5"
 dirs = "6"
 async-stream = "0.3"
+
+[dev-dependencies]
+tracing-subscriber.workspace = true

@@ -84,6 +84,10 @@ pub async fn library_set_root(state: State<'_, AppState>, drive_id: String) -> C
         return Err(CmdError::new("invalid", "Escolha uma pasta válida (que não esteja na lixeira)."));
     }
     state.store.set_active_root(&f.id, &f.name)?;
+    // Versões fixadas pertencem à biblioteca anterior (a permissão já é checada a cada pedido).
+    if let Some(s) = state.session.lock().await.as_ref() {
+        s.proxy.state.forget_pins();
+    }
     view(&state).await
 }
 

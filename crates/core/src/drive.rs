@@ -173,8 +173,13 @@ impl DriveClient {
     /// Envia com: token atualizado, renovação após 401, backoff exponencial em
     /// 429/5xx/403-rate-limit e erros de rede. Erros definitivos voltam com o motivo da API.
     async fn send(&self, build: impl Fn(&reqwest::Client) -> RequestBuilder) -> Result<Response> {
+        self.send_n(build, 7).await
+    }
+
+    /// Igual a `send`, com número máximo de tentativas (streaming usa poucas para falhar rápido).
+    async fn send_n(&self, build: impl Fn(&reqwest::Client) -> RequestBuilder, attempts: u32) -> Result<Response> {
         let mut last_err = anyhow!("sem tentativas");
-        for attempt in 0..7u32 {
+        for attempt in 0..attempts.max(1) {
             if attempt > 0 {
                 let base = 500u64 * (1 << (attempt - 1)).min(32);
                 let jitter = rand::thread_rng().gen_range(0..250);
@@ -185,8 +190,10 @@ impl DriveClient {
             let resp = match build(&self.http).bearer_auth(&token).send().await {
                 Ok(r) => r,
                 Err(e) => {
+                    // Sem URL: ela contém o id do arquivo.
+                    let e = e.without_url();
                     tracing::warn!("erro de rede (tentativa {attempt}): {e}");
-                    last_err = e.into();
+                    last_err = anyhow::Error::new(NetworkError(e.to_string()));
                     continue;
                 }
             };
@@ -197,7 +204,7 @@ impl DriveClient {
             if status == StatusCode::UNAUTHORIZED {
                 tracing::info!("401 do Drive — renovando token");
                 self.tokens.invalidate().await;
-                last_err = anyhow!("401 Unauthorized");
+                last_err = anyhow::Error::new(UnauthorizedError);
                 continue;
             }
             let body = resp.text().await.unwrap_or_default();
@@ -207,7 +214,7 @@ impl DriveClient {
                     && matches!(reason.as_str(), "rateLimitExceeded" | "userRateLimitExceeded"));
             if retryable {
                 tracing::warn!("Drive {status} {reason} — tentando novamente");
-                last_err = anyhow!("Drive {status} {reason}");
+                last_err = anyhow::Error::new(UpstreamBusyError(format!("{status} {reason}")));
                 continue;
             }
             bail!(DriveApiError { status: status.as_u16(), reason, body });
@@ -225,10 +232,10 @@ impl DriveClient {
                 Ok(b) => return Ok(serde_json::from_slice(&b)?),
                 Err(e) if attempt < 3 => {
                     attempt += 1;
-                    tracing::warn!("leitura da resposta interrompida (tentativa {attempt}): {e}");
+                    tracing::warn!("leitura da resposta interrompida (tentativa {attempt}): {}", e.without_url());
                     tokio::time::sleep(Duration::from_millis(400 * attempt as u64)).await;
                 }
-                Err(e) => return Err(e.into()),
+                Err(e) => return Err(anyhow::Error::new(NetworkError(e.without_url().to_string()))),
             }
         }
     }
@@ -351,6 +358,68 @@ impl DriveClient {
         .await
     }
 
+    /// Abertura de leitura para streaming: poucas tentativas e prazo total curto até os
+    /// cabeçalhos (o corpo continua sem prazo). `rev = None` lê o arquivo atual.
+    pub async fn open_media_fast(&self, id: &str, rev: Option<&str>, start: u64, end: Option<u64>) -> Result<Response> {
+        let url = match rev {
+            Some(r) => format!("{}/files/{id}/revisions/{r}", self.api),
+            None => format!("{}/files/{id}", self.api),
+        };
+        let range = match end {
+            Some(e) => format!("bytes={start}-{e}"),
+            None => format!("bytes={start}-"),
+        };
+        let fut = self.send_n(
+            |h| {
+                let mut q = h.get(&url).query(&[("alt", "media")]);
+                if rev.is_none() {
+                    q = q.query(&[("supportsAllDrives", "true")]);
+                }
+                q.header(reqwest::header::RANGE, &range)
+            },
+            MEDIA_ATTEMPTS,
+        );
+        match tokio::time::timeout(MEDIA_OPEN_DEADLINE, fut).await {
+            Ok(r) => r,
+            Err(_) => Err(anyhow::Error::new(NetworkError("prazo esgotado ao abrir o trecho".into()))),
+        }
+    }
+
+    /// Metadados com prazo curto (abertura de aula no player).
+    pub async fn get_file_fast(&self, id: &str) -> Result<DriveFile> {
+        let url = format!("{}/files/{id}", self.api);
+        let fut = async {
+            let resp = self
+                .send_n(|h| h.get(&url).query(&[("fields", FILE_FIELDS), ("supportsAllDrives", "true")]), MEDIA_ATTEMPTS)
+                .await?;
+            let b = resp.bytes().await.map_err(|e| anyhow::Error::new(NetworkError(e.without_url().to_string())))?;
+            Ok::<_, anyhow::Error>(serde_json::from_slice(&b)?)
+        };
+        match tokio::time::timeout(MEDIA_OPEN_DEADLINE, fut).await {
+            Ok(r) => r,
+            Err(_) => Err(anyhow::Error::new(NetworkError("prazo esgotado ao ler metadados".into()))),
+        }
+    }
+
+    /// Leitura parcial de uma **revisão específica** (`revisions/{rev}?alt=media` + Range).
+    /// O conteúdo de uma revisão é imutável: todos os bytes vêm da mesma versão, mesmo que o
+    /// arquivo seja substituído no Drive durante a transferência.
+    pub async fn open_revision_range(&self, id: &str, rev: &str, start: u64, end: Option<u64>) -> Result<Response> {
+        let url = format!("{}/files/{id}/revisions/{rev}", self.api);
+        let range = match end {
+            Some(e) => format!("bytes={start}-{e}"),
+            None => format!("bytes={start}-"),
+        };
+        self.send(|h| h.get(&url).query(&[("alt", "media")]).header(reqwest::header::RANGE, &range))
+            .await
+    }
+
+    /// Metadados de uma revisão (somente leitura).
+    pub async fn get_revision(&self, id: &str, rev: &str) -> Result<RevisionMeta> {
+        let url = format!("{}/files/{id}/revisions/{rev}", self.api);
+        self.get_json(|h| h.get(&url).query(&[("fields", "id,md5Checksum,size,keepForever,modifiedTime")])).await
+    }
+
     /// Lê um intervalo inteiro para a memória (uso: inspeção de cabeçalhos de vídeo).
     pub async fn read_range(&self, id: &str, start: u64, end: u64) -> Result<bytes::Bytes> {
         let resp = self.open_range(id, start, Some(end)).await?;
@@ -360,6 +429,38 @@ impl DriveClient {
         Ok(resp.bytes().await?)
     }
 }
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RevisionMeta {
+    pub id: String,
+    pub md5_checksum: Option<String>,
+    #[serde(default, deserialize_with = "de_opt_u64")]
+    pub size: Option<u64>,
+    #[serde(default)]
+    pub keep_forever: bool,
+    pub modified_time: Option<String>,
+}
+
+/// Tentativas por abertura de trecho no streaming (permite 1 renovação de token após 401).
+pub const MEDIA_ATTEMPTS: u32 = 3;
+/// Prazo total para abrir um trecho (até os cabeçalhos). Sem rede, a falha aparece rápido.
+pub const MEDIA_OPEN_DEADLINE: Duration = Duration::from_millis(4500);
+
+/// O Drive recusou o token mesmo após renovação.
+#[derive(Debug, thiserror::Error)]
+#[error("401 Unauthorized")]
+pub struct UnauthorizedError;
+
+/// O Drive continuou ocupado (429/5xx/limite de taxa) após as tentativas.
+#[derive(Debug, thiserror::Error)]
+#[error("Drive {0}")]
+pub struct UpstreamBusyError(pub String);
+
+/// Falha de rede (sem URL, sem id).
+#[derive(Debug, thiserror::Error)]
+#[error("rede: {0}")]
+pub struct NetworkError(pub String);
 
 #[derive(Debug, thiserror::Error)]
 #[error("Drive API {status}: {reason}")]

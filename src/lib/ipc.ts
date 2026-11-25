@@ -129,6 +129,45 @@ export type PendingItem = {
   openFolderId: string | null;
 };
 
+// ---- Player (Etapa 4) — sem tokens; a URL aponta só para o proxy local (127.0.0.1) ----
+export type ModuleRef = { driveId: string; title: string; number: string | null };
+export type LessonRef = { driveId: string; title: string; number: string | null; moduleTitle: string | null };
+export type LessonContext = {
+  course: CourseCard;
+  lesson: LessonView;
+  /** Módulos do curso até a aula (do mais externo ao imediato). */
+  modules: ModuleRef[];
+  siblings: LessonView[];
+  /** Posição 1-based no curso. */
+  index: number;
+  total: number;
+  previous: LessonRef | null;
+  next: LessonRef | null;
+  moduleMaterials: MaterialView[];
+  moduleGroups: MaterialGroupView[];
+  courseMaterials: MaterialView[];
+  courseGroups: MaterialGroupView[];
+};
+export type PlayerSource = { url: string; sizeBytes: number; cacheOnly: boolean; cacheable: boolean; changedSinceSync: boolean };
+export type RetryHint = "auto" | "reopen" | "when_online" | "never";
+export type PlayerDiagnosis = { code: string; retry: RetryHint; message: string };
+export type PlayerPrefs = { volume: number; muted: boolean; rate: number };
+/** Trechos da aula no cache local (bytes reais; tempo aproximado proporcional ao byte). */
+export type CachedRange = { startByte: number; endByte: number; startMs: number | null; endMs: number | null };
+export type CachedRanges = { sizeBytes: number; durationMs: number | null; ranges: CachedRange[] };
+export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+export const DEFAULT_PLAYER_PREFS: PlayerPrefs = { volume: 1, muted: false, rate: 1 };
+
+/** Valida preferências lidas do backend antes de aplicar (mesmas regras do Rust). */
+export function sanitizePlayerPrefs(p: unknown): PlayerPrefs {
+  if (!p || typeof p !== "object") return { ...DEFAULT_PLAYER_PREFS };
+  const o = p as Record<string, unknown>;
+  const volume = typeof o.volume === "number" && Number.isFinite(o.volume) && o.volume >= 0 && o.volume <= 1 ? o.volume : DEFAULT_PLAYER_PREFS.volume;
+  const muted = typeof o.muted === "boolean" ? o.muted : DEFAULT_PLAYER_PREFS.muted;
+  const rate = typeof o.rate === "number" && (PLAYBACK_RATES as readonly number[]).includes(o.rate) ? o.rate : DEFAULT_PLAYER_PREFS.rate;
+  return { volume, muted, rate };
+}
+
 export class AppError extends Error {
   constructor(
     public code: string,
@@ -182,7 +221,31 @@ export const api = {
   catalogCourse: (courseId: string) => call<CourseDetail>("catalog_course", { courseId }),
   driveStructure: (folderId: string | null) => call<DriveListing>("drive_structure", { folderId }),
   catalogPending: () => call<PendingItem[]>("catalog_pending"),
+  playerLesson: (courseId: string, lessonId: string) => call<LessonContext>("player_lesson", { courseId, lessonId }),
+  playerSource: (lessonId: string) => call<PlayerSource>("player_source", { lessonId }),
+  playerDiagnose: (lessonId: string) => call<PlayerDiagnosis | null>("player_diagnose", { lessonId }),
+  playerCachedRanges: (lessonId: string) => call<CachedRanges | null>("player_cached_ranges", { lessonId }),
+  playerPrefs: () => call<PlayerPrefs>("player_prefs_get"),
+  setPlayerPrefs: (prefs: PlayerPrefs) => call<PlayerPrefs>("player_prefs_set", { prefs }),
 };
+
+/**
+ * Tela cheia da JANELA do app (no WebView2, a tela cheia do elemento cobre só a janela).
+ * No navegador (modo demonstração/testes) usa a API de tela cheia do documento, se houver.
+ */
+export async function setWindowFullscreen(on: boolean): Promise<void> {
+  if (isTauri()) {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().setFullscreen(on);
+    return;
+  }
+  try {
+    if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+    if (!on && document.fullscreenElement) await document.exitFullscreen?.();
+  } catch {
+    // navegador recusou: a interface continua no modo "tela cheia" visual
+  }
+}
 
 type SyncHandlers = { progress: (p: SyncProgress) => void; finished: (f: SyncFinished) => void };
 

@@ -18,13 +18,26 @@ pub const TEST_TOKEN: &str = "test-token";
 /// Sobe o simulador. `files`: (id, caminho). Retorna a URL base da "API".
 pub async fn serve_local_files(files: Vec<(String, PathBuf)>) -> anyhow::Result<String> {
     let map: Arc<HashMap<String, PathBuf>> = Arc::new(files.into_iter().collect());
-    let app = Router::new().route("/files/{id}", get(handler)).with_state(map);
+    let app = Router::new()
+        .route("/files/{id}", get(handler))
+        .route("/files/{id}/revisions/{rev}", get(revision_handler))
+        .with_state(map);
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
     let base = format!("http://{}", l.local_addr()?);
     tokio::spawn(async move {
         let _ = axum::serve(l, app).await;
     });
     Ok(base)
+}
+
+/// Download por revisão: o simulador tem uma única revisão por arquivo (a atual).
+async fn revision_handler(
+    State(map): State<Arc<HashMap<String, PathBuf>>>,
+    Path((id, _rev)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> Response {
+    handler(State(map), Path(id), Query(q), headers).await
 }
 
 async fn handler(
@@ -52,7 +65,7 @@ async fn handler(
         let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
         return axum::Json(serde_json::json!({
             "id": id, "name": name, "mimeType": mime, "size": size.to_string(),
-            "md5Checksum": format!("local-{size}-{mtime}"), "fileExtension": ext,
+            "md5Checksum": format!("local-{size}-{mtime}"), "headRevisionId": format!("local-rev-{size}-{mtime}"), "fileExtension": ext,
             "capabilities": {"canDownload": true}
         }))
         .into_response();

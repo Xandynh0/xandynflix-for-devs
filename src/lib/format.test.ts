@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, initials, percent } from "./format";
+import { formatBytes, formatClock, initials, percent } from "./format";
+import { sanitizePlayerPrefs } from "./ipc";
 
 describe("formatBytes", () => {
   it("formata em unidades decimais com vírgula", () => {
@@ -53,5 +54,26 @@ describe("formatDuration / formatRelative / formatSeconds", () => {
   });
   it("formata segundos", () => {
     expect(formatSeconds(3900)).toBe("3,9 s");
+  });
+});
+
+describe("formatClock (player)", () => {
+  it("minutos e horas", () => {
+    expect(formatClock(0)).toBe("0:00");
+    expect(formatClock(5.9)).toBe("0:05");
+    expect(formatClock(754)).toBe("12:34");
+    expect(formatClock(3723)).toBe("1:02:03");
+    expect(formatClock(NaN)).toBe("0:00");
+    expect(formatClock(-3)).toBe("0:00");
+  });
+});
+
+describe("sanitizePlayerPrefs", () => {
+  it("aceita valores válidos e troca inválidos pelo padrão", () => {
+    expect(sanitizePlayerPrefs({ volume: 0.4, muted: true, rate: 1.75 })).toEqual({ volume: 0.4, muted: true, rate: 1.75 });
+    expect(sanitizePlayerPrefs({ volume: 1.2, muted: "x", rate: 1.1 })).toEqual({ volume: 1, muted: false, rate: 1 });
+    expect(sanitizePlayerPrefs({ volume: -1, muted: false, rate: 0.5 })).toEqual({ volume: 1, muted: false, rate: 0.5 });
+    expect(sanitizePlayerPrefs(null)).toEqual({ volume: 1, muted: false, rate: 1 });
+    expect(sanitizePlayerPrefs("lixo")).toEqual({ volume: 1, muted: false, rate: 1 });
   });
 });

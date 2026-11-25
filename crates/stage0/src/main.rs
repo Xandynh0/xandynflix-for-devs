@@ -6,11 +6,14 @@
 //!                                      varre, identifica formatos e gera relatório
 //!   stage0 bench --file ID             bateria de testes de streaming via proxy
 //!   stage0 serve                       sobe o proxy e imprime URLs para teste manual
+//!   stage0 version-probe --file ID [--file ID2]
+//!                                      investiga identificadores de versão no download
 //!   stage0 logout
 
 mod bench;
 mod report;
 mod synccmd;
+mod version_probe;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -76,6 +79,14 @@ enum Cmd {
     /// Inspeciona formatos de arquivos locais via simulador da API.
     ProbeLocal {
         paths: Vec<PathBuf>,
+    },
+    /// Investiga cabeçalhos de versão do download e o download por revisão (somente leitura).
+    VersionProbe {
+        #[arg(long = "file", required = true)]
+        files: Vec<String>,
+        /// Baixa por inteiro (via revisão) arquivos até este tamanho para conferir o md5.
+        #[arg(long, default_value_t = 8_000_000)]
+        full_md5_max_bytes: u64,
     },
     Serve {
         #[arg(long, default_value_t = 2048)]
@@ -180,6 +191,10 @@ async fn main() -> Result<()> {
                 println!("{}
   {}", path.display(), serde_json::to_string(&p)?);
             }
+        }
+        Cmd::VersionProbe { files, full_md5_max_bytes } => {
+            let rep = version_probe::run(&drive()?, &files, full_md5_max_bytes).await?;
+            println!("{}", serde_json::to_string_pretty(&rep)?);
         }
         Cmd::Serve { cache_mb, files } => {
             let cache = Arc::new(BlockCache::open(paths::cache_dir(), cache_mb * 1024 * 1024)?);

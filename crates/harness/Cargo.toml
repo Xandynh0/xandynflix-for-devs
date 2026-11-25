@@ -8,7 +8,7 @@ description = "Etapa 0: valida o player HTML5 do WebView2 contra o proxy de stre
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-estudos-core = { path = "../core" }
+estudos-core = { path = "../core", features = ["diagnostics"] }
 tauri = { version = "2", features = [] }
 serde_json.workspace = true
 serde.workspace = true

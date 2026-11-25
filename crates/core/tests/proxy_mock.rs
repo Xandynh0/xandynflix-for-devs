@@ -44,7 +44,7 @@ async fn files(
     if q.get("alt").map(String::as_str) != Some("media") {
         return axum::Json(serde_json::json!({
             "id": id, "name": "aula.mp4", "mimeType": "video/mp4", "size": size.to_string(),
-            "md5Checksum": "abc123", "fileExtension": "mp4"
+            "md5Checksum": "abc123", "headRevisionId": "rev1", "fileExtension": "mp4"
         }))
         .into_response();
     }
@@ -80,6 +80,16 @@ async fn files(
         .unwrap()
 }
 
+/// Download por revisão (o mock tem uma revisão só: a atual).
+async fn revision(
+    State(m): State<Arc<Mock>>,
+    Path((id, _rev)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> Response {
+    files(State(m), Path(id), Query(q), headers).await
+}
+
 async fn mock(size: usize) -> (Arc<Mock>, String) {
     let m = Arc::new(Mock {
         data: pattern(size),
@@ -87,7 +97,10 @@ async fn mock(size: usize) -> (Arc<Mock>, String) {
         sent: AtomicU64::new(0),
         media_requests: AtomicU64::new(0),
     });
-    let app = Router::new().route("/files/{id}", get(files)).with_state(m.clone());
+    let app = Router::new()
+        .route("/files/{id}", get(files))
+        .route("/files/{id}/revisions/{rev}", get(revision))
+        .with_state(m.clone());
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", l.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(l, app).await.unwrap() });

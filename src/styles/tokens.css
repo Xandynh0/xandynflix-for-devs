@@ -41,6 +41,8 @@
   --xf-color-danger-soft: oklch(0.66 0.2 25 / 0.12);
   --xf-color-focus: oklch(0.78 0.13 250);
   --xf-color-scrim: oklch(0.1 0.01 275 / 0.72);
+  /* Fundo do vídeo (faixas laterais/superiores quando a proporção difere da tela) */
+  --xf-color-video-bg: oklch(0 0 0);
 
   /* Gradientes */
   --xf-gradient-hero:
@@ -107,6 +109,7 @@
   --color-danger-soft: var(--xf-color-danger-soft);
   --color-focus: var(--xf-color-focus);
   --color-scrim: var(--xf-color-scrim);
+  --color-video: var(--xf-color-video-bg);
   --color-transparent: transparent;
   --color-current: currentColor;
 

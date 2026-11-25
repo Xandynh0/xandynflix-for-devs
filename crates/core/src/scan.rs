@@ -78,7 +78,8 @@ pub async fn scan(
             let target = match drive.get_file(&det.target_id).await {
                 Ok(t) => t,
                 Err(e) => {
-                    tracing::warn!("atalho {} inacessível: {e:#}", sc.name);
+                    // Sem nome nem id: só a ocorrência e o erro (que não carrega URL).
+                    tracing::warn!("atalho inacessível ignorado na varredura: {e:#}");
                     continue;
                 }
             };

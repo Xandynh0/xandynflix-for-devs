@@ -68,3 +68,14 @@ export function formatRelative(iso: string | null | undefined, now = Date.now())
   const d = Math.round(h / 24);
   return d === 1 ? "há 1 dia" : `há ${d} dias`;
 }
+
+/** Relógio do player: 5 → "0:05"; 754 → "12:34"; 3723 → "1:02:03". */
+export function formatClock(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const t = Math.floor(seconds);
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = t % 60;
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}

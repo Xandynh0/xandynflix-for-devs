@@ -6,6 +6,7 @@ import { CoursePage } from "../features/catalog/CoursePage";
 import { DriveStructurePage } from "../features/catalog/DriveStructurePage";
 import { ReviewPage } from "../features/review/ReviewPage";
 import { HomePage } from "../features/home/HomePage";
+import { PlayerPage } from "../features/player/PlayerPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { AppShell } from "./AppShell";
 
@@ -29,6 +30,8 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route path="revisao" element={<ReviewPage />} />
               <Route path="configuracoes" element={<SettingsPage />} />
             </Route>
+            {/* Player em tela própria, sem a barra lateral */}
+            <Route path="assistir/:courseId/:lessonId" element={<PlayerPage />} />
           </Routes>
         </HashRouter>
       </AuthGate>

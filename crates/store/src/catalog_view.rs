@@ -14,10 +14,10 @@ use serde::Serialize;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
-struct ViewNode {
-    drive_id: String,
-    role: String,
-    parent: Option<String>,
+pub(crate) struct ViewNode {
+    pub(crate) drive_id: String,
+    pub(crate) role: String,
+    pub(crate) parent: Option<String>,
     title: String,
     number: Option<String>,
     position: i64,
@@ -128,7 +128,7 @@ pub struct DriveListing {
     pub entries: Vec<DriveEntry>,
 }
 
-struct Tree {
+pub(crate) struct Tree {
     nodes: HashMap<String, ViewNode>,
     children: HashMap<String, Vec<String>>,
 }
@@ -181,7 +181,7 @@ impl Tree {
     }
 
     /// Conteúdo de um curso ou módulo: aulas, materiais soltos, grupos e submódulos.
-    fn contents(&self, id: &str) -> (Vec<LessonView>, Vec<MaterialView>, Vec<MaterialGroupView>, Vec<ModuleView>) {
+    pub(crate) fn contents(&self, id: &str) -> (Vec<LessonView>, Vec<MaterialView>, Vec<MaterialGroupView>, Vec<ModuleView>) {
         let (mut lessons, mut materials, mut groups, mut modules) = (vec![], vec![], vec![], vec![]);
         for k in self.kids(id) {
             if k.hidden {
@@ -221,7 +221,7 @@ impl Tree {
         }
     }
 
-    fn card(&self, n: &ViewNode) -> CourseCard {
+    pub(crate) fn card(&self, n: &ViewNode) -> CourseCard {
         let (lessons, materials, groups, modules) = self.contents(&n.drive_id);
         fn walk(m: &ModuleView, acc: &mut (i64, i64, i64, i64)) {
             acc.0 += 1;
@@ -264,7 +264,7 @@ impl Tree {
     }
 
     /// Cursos visíveis: não ocultos, sem ancestral oculto.
-    fn visible_courses(&self) -> Vec<&ViewNode> {
+    pub(crate) fn visible_courses(&self) -> Vec<&ViewNode> {
         let hidden_chain = |n: &ViewNode| {
             let mut cur = n.parent.clone();
             let mut guard = 0;
@@ -288,7 +288,7 @@ impl Tree {
 }
 
 impl Store {
-    fn catalog_tree(&self, root_id: i64) -> Result<Tree> {
+    pub(crate) fn catalog_tree(&self, root_id: i64) -> Result<Tree> {
         let c = self.conn();
         let mut st = c.prepare(
             "SELECT n.drive_id, n.role, n.parent_drive_id, n.title, n.number_path, n.position, n.declared_hours, n.tags,

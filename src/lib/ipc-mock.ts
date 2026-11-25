@@ -1,7 +1,8 @@
 // Backend simulado para rodar a interface no navegador (`npm run dev`) e nos testes,
 // sem Tauri e sem Google. Nunca é usado dentro do app empacotado.
-import type { FolderEntry, FolderSummary, LibraryView, Root, SyncFinished, SyncProgress, SyncRun, Totals } from "./ipc";
-import { MOCK_COURSES, mockCourse, mockCourses, mockDrive, mockPending } from "./ipc-mock-catalog";
+import type { CachedRanges, FolderEntry, FolderSummary, LibraryView, PlayerDiagnosis, PlayerPrefs, Root, SyncFinished, SyncProgress, SyncRun, Totals } from "./ipc";
+import { PLAYBACK_RATES } from "./ipc";
+import { MOCK_COURSES, mockCourse, mockCourses, mockDrive, mockLessonContext, mockPending } from "./ipc-mock-catalog";
 
 type Dict = Record<string, unknown>;
 
@@ -52,6 +53,31 @@ function freshState() {
     emptyCatalog: false,
     /** Pendências: "mock" (fictícias), "none" (estado vazio) ou "error". */
     pending: "mock" as "mock" | "none" | "error",
+    /** Preferências do player gravadas em `settings` (chave player_prefs). `unknown` = valor bruto. */
+    playerPrefs: null as unknown,
+    playerPrefsWrites: 0,
+    /** Próximas aberturas do vídeo falham com este erro. */
+    playerSourceError: null as null | { code: string; message: string },
+    /** Resposta de player_diagnose. */
+    playerDiagnosis: null as PlayerDiagnosis | null,
+    playerSourceCalls: 0,
+    /** Abertura sem conexão (só cache) / versão diferente da última sincronização. */
+    playerCacheOnly: false,
+    playerChangedSinceSync: false,
+    /** Curso cujas aulas deixaram de estar disponíveis (módulos sem aulas reproduzíveis). */
+    emptyCourseId: null as string | null,
+    /** Falhas consumidas uma por abertura (antes de `playerSourceError`). */
+    playerSourceErrors: [] as { code: string; message: string }[],
+    /** Diagnósticos consumidos um por consulta (depois, `playerDiagnosis`). */
+    playerDiagnoses: [] as (PlayerDiagnosis | null)[],
+    playerDiagnoseCalls: 0,
+    /** Sessão sem conexão com o Google (modo offline). */
+    offline: false,
+    /** A reconexão encontra a rede de volta? */
+    reconnectRestores: true,
+    reconnectCalls: 0,
+    /** Trechos reais do cache para player_cached_ranges (null = sem versão conhecida). */
+    playerCachedRanges: null as CachedRanges | null,
   };
 }
 
@@ -79,7 +105,7 @@ const now = () => new Date().toISOString();
 
 function status() {
   if (!state.hasClientConfig) return { state: "needs_client_config" };
-  if (state.signedIn) return { state: "signed_in", account, offline: false };
+  if (state.signedIn) return { state: "signed_in", account, offline: state.offline };
   return { state: "signed_out", notice: null };
 }
 
@@ -213,7 +239,10 @@ export async function mockInvoke<T>(cmd: string, args?: Dict): Promise<T> {
   const r = (v: unknown) => v as T;
   switch (cmd) {
     case "auth_status":
+      return r(status());
     case "auth_reconnect":
+      state.reconnectCalls += 1;
+      if (state.reconnectRestores) state.offline = false;
       return r(status());
     case "auth_import_client_config":
       state.hasClientConfig = true;
@@ -281,6 +310,14 @@ export async function mockInvoke<T>(cmd: string, args?: Dict): Promise<T> {
       if (state.failCatalog) throw { code: "database", message: "Falha simulada ao ler o catálogo." };
       const c = mockCourse(String(args?.courseId));
       if (!c) throw { code: "not_found", message: "Curso não encontrado na biblioteca atual." };
+      if (state.emptyCourseId === c.course.driveId) {
+        return r({
+          ...c,
+          course: { ...c.course, lessons: 0, durationMs: 0, lessonsWithoutDuration: 0 },
+          lessons: [],
+          modules: c.modules.map((m) => ({ ...m, lessons: [], lessonCount: 0, durationMs: 0 })),
+        });
+      }
       return r(c);
     }
     case "catalog_pending": {
@@ -306,6 +343,43 @@ export async function mockInvoke<T>(cmd: string, args?: Dict): Promise<T> {
     case "sync_cancel":
       state.running?.cancel();
       return r(undefined);
+    case "player_lesson": {
+      const ctx = state.emptyCourseId === String(args?.courseId) ? null : mockLessonContext(String(args?.courseId), String(args?.lessonId));
+      if (!ctx) throw { code: "not_found", message: "Aula não encontrada neste curso." };
+      return r(ctx);
+    }
+    case "player_source": {
+      state.playerSourceCalls += 1;
+      const id = String(args?.lessonId);
+      const queued = state.playerSourceErrors.shift();
+      if (queued) throw queued;
+      if (state.playerSourceError) throw state.playerSourceError;
+      if (!MOCK_COURSES.some((c) => mockLessonContext(c.id, id))) throw { code: "not_found", message: "Este vídeo não está mais na biblioteca. Sincronize a biblioteca." };
+      return r({
+        url: `http://127.0.0.1:9/mock/v/${id}`,
+        sizeBytes: 9e7,
+        cacheOnly: state.playerCacheOnly || state.offline,
+        cacheable: true,
+        changedSinceSync: state.playerChangedSinceSync,
+      });
+    }
+    case "player_diagnose":
+      state.playerDiagnoseCalls += 1;
+      return r(state.playerDiagnoses.length ? state.playerDiagnoses.shift()! : state.playerDiagnosis);
+    case "player_cached_ranges":
+      return r(state.playerCachedRanges);
+    case "player_prefs_get":
+      // O backend devolve o padrão quando o valor gravado é inválido; o simulador devolve o
+      // valor bruto para os testes conferirem a validação também na interface.
+      return r(state.playerPrefs ?? { volume: 1, muted: false, rate: 1 });
+    case "player_prefs_set": {
+      const p = args?.prefs as PlayerPrefs;
+      const ok = p && p.volume >= 0 && p.volume <= 1 && typeof p.muted === "boolean" && (PLAYBACK_RATES as readonly number[]).includes(p.rate);
+      if (!ok) throw { code: "invalid", message: "Preferências de reprodução inválidas." };
+      state.playerPrefs = { ...p };
+      state.playerPrefsWrites += 1;
+      return r(p);
+    }
     default:
       throw { code: "unknown_command", message: `comando simulado desconhecido: ${cmd}` };
   }
