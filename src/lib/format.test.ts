@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { formatBytes, initials, percent } from "./format";
 
 describe("formatBytes", () => {
-  it("formata em base 1024 com vírgula decimal", () => {
+  it("formata em unidades decimais com vírgula", () => {
     expect(formatBytes(0)).toBe("0 B");
     expect(formatBytes(512)).toBe("512 B");
-    expect(formatBytes(1536)).toBe("1,5 KB");
-    expect(formatBytes(2 * 1024 ** 3)).toBe("2 GB");
-    expect(formatBytes(0.35 * 1024 ** 3)).toBe("358,4 MB");
+    expect(formatBytes(1500)).toBe("1,5 KB");
+    expect(formatBytes(2e9)).toBe("2 GB");
+    expect(formatBytes(80_408_335_144)).toBe("80,4 GB");
+    expect(formatBytes(375_800_000)).toBe("375,8 MB");
   });
   it("trata entradas inválidas", () => {
     expect(formatBytes(-1)).toBe("0 B");

@@ -1,10 +1,10 @@
 const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 
-/** 1536 → "1,5 KB" (base 1024, pt-BR). */
+/** Tamanho em unidades DECIMAIS (1 GB = 10⁹ bytes), pt-BR: 1500 → "1,5 KB"; 80,4e9 → "80,4 GB". */
 export function formatBytes(bytes: number, fractionDigits = 1): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), UNITS.length - 1);
-  const v = bytes / 1024 ** i;
+  const i = Math.min(Math.floor(Math.log10(bytes) / 3), UNITS.length - 1);
+  const v = bytes / 1000 ** i;
   const digits = i === 0 || Number.isInteger(v) ? 0 : fractionDigits;
   return `${v.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${UNITS[i]}`;
 }

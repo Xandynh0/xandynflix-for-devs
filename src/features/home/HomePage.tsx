@@ -1,13 +1,16 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { Button } from "../../components/ui/Button";
-import { AlertIcon, DriveIcon, FolderIcon, RefreshIcon } from "../../components/ui/icons";
+import { AlertIcon, DriveIcon, RefreshIcon } from "../../components/ui/icons";
 import { Notice } from "../../components/ui/Surface";
 import { formatBytes, formatDuration, formatNumber, formatRelative } from "../../lib/format";
 import { toAppError } from "../../lib/ipc";
 import { useAuthStatus } from "../auth/useAuth";
+import { LibraryCatalog } from "../catalog/LibraryCatalog";
+import { useCourses } from "../catalog/useCatalog";
 import { FolderPicker } from "../library/FolderPicker";
 import { SyncProgressView, SyncResultView } from "../library/SyncPanel";
-import { useLastResult, useLibrary, useLibraryFolders, useStartSync } from "../library/useLibrary";
+import { useLastResult, useLibrary, useStartSync } from "../library/useLibrary";
 
 export function HomePage() {
   const { data: auth } = useAuthStatus();
@@ -49,7 +52,7 @@ function LibraryHome({ onChangeFolder, offline }: { onChangeFolder: () => void; 
   const root = view.root!;
   const result = useLastResult().data;
   const synced = !!view.state.lastSuccessAt;
-  const folders = useLibraryFolders(synced);
+  const courses = useCourses(synced);
   const start = useStartSync();
   const running = view.running;
   const t = view.totals;
@@ -57,29 +60,40 @@ function LibraryHome({ onChangeFolder, offline }: { onChangeFolder: () => void; 
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-border bg-hero px-10 pb-10 pt-12">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-fg-subtle">Biblioteca</p>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-6">
+      <section className="border-b border-border px-10 pb-8 pt-10">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0">
-            <h1 className="truncate text-4xl font-extrabold tracking-[-0.03em]">{root.name}</h1>
-            <p className="mt-2 text-sm text-fg-muted">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-subtle">Biblioteca</p>
+            <h1 className="mt-1 truncate text-4xl font-extrabold tracking-[-0.03em]">{root.name}</h1>
+            <p className="mt-2 text-sm text-fg-muted tabular-nums">
               {synced && t
-                ? `${formatNumber(folders.data?.length ?? 0)} pastas com vídeos · ${formatNumber(t.videos)} vídeos · ${formatDuration(t.durationMs)} · ${formatBytes(t.bytes)}`
+                ? [
+                    courses.data ? `${formatNumber(courses.data.length)} cursos` : null,
+                    `${formatNumber(t.videos)} aulas`,
+                    formatDuration(t.durationMs),
+                    formatBytes(t.bytes),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
                 : "Ainda não sincronizada."}
             </p>
-            <p className="mt-1 text-xs text-fg-subtle">Última sincronização: {formatRelative(view.state.lastSuccessAt)}</p>
+            <p className="mt-1 text-xs text-fg-subtle">
+              Última sincronização: {formatRelative(view.state.lastSuccessAt)}
+              {synced && (
+                <>
+                  {" · "}
+                  <Link to="/estrutura" className="font-semibold text-fg-muted underline-offset-4 hover:text-fg hover:underline">
+                    Ver estrutura do Drive
+                  </Link>
+                </>
+              )}
+            </p>
           </div>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onChangeFolder} disabled={!!running || offline}>
               Trocar pasta
             </Button>
-            <Button
-              variant="primary"
-              icon={<RefreshIcon />}
-              loading={start.isPending}
-              disabled={!!running || offline}
-              onClick={() => start.mutate("incremental")}
-            >
+            <Button variant="primary" icon={<RefreshIcon />} loading={start.isPending} disabled={!!running || offline} onClick={() => start.mutate("incremental")}>
               Sincronizar agora
             </Button>
           </div>
@@ -92,33 +106,17 @@ function LibraryHome({ onChangeFolder, offline }: { onChangeFolder: () => void; 
         )}
       </section>
 
-      <div className="space-y-4 px-10 pt-8 empty:hidden">
+      <div className="space-y-4 px-10 pt-6 empty:hidden">
         {running && <SyncProgressView p={running} />}
         {!running && result && <SyncResultView result={result} />}
         {startErr && <Notice tone="danger">{startErr.message}</Notice>}
       </div>
 
-      <section className="px-10 pb-12 pt-8" aria-label="Pastas com vídeos">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-bold tracking-[-0.01em]">Pastas com vídeos</h2>
-          <p className="text-xs text-fg-subtle">Estrutura do Drive · a organização em cursos vem na próxima etapa</p>
-        </div>
-        {!synced && !running && <p className="mt-4 text-sm text-fg-subtle">Sincronize para ver as pastas da biblioteca.</p>}
-        {synced && folders.data?.length === 0 && <p className="mt-4 text-sm text-fg-subtle">Nenhuma pasta com vídeos encontrada.</p>}
-        <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
-          {folders.data?.map((f) => (
-            <li key={f.driveId} className="rounded-lg border border-border bg-card-gradient p-4 shadow-card transition-base hover:border-border-strong">
-              <FolderIcon className="text-accent" />
-              <p className="mt-3 line-clamp-2 font-semibold leading-snug" title={f.name}>
-                {f.name}
-              </p>
-              <p className="mt-2 text-xs text-fg-subtle tabular-nums">
-                {formatNumber(f.videos)} vídeos · {formatDuration(f.durationMs)} · {formatBytes(f.bytes)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {synced ? (
+        <LibraryCatalog />
+      ) : (
+        !running && <p className="px-10 pt-8 text-sm text-fg-subtle">Sincronize para montar o catálogo de cursos.</p>
+      )}
     </>
   );
 }

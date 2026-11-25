@@ -7,7 +7,7 @@ import { api, toAppError } from "../../lib/ipc";
 import { useAuthStatus, useLogout, useReconnect } from "../auth/useAuth";
 import { LibrarySection } from "../library/LibrarySection";
 
-const GB = 1024 ** 3;
+const GB = 1e9; // unidade decimal, como no restante da interface
 export const CACHE_OPTIONS = [0, 1, 2, 5, 10, 20, 50].map((g) => g * GB);
 
 export function SettingsPage() {

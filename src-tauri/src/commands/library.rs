@@ -3,7 +3,7 @@
 
 use crate::error::{CmdError, CmdResult};
 use crate::state::{AppState, RunningSync};
-use estudos_store::{FolderSummary, Root, SyncRun, SyncState, Totals};
+use estudos_store::{FolderSummary, Root, SyncRun, SyncState, Totals, Trigger};
 use estudos_sync::{Mode, Progress, SyncError, Syncer};
 use serde::Serialize;
 use std::time::Duration;
@@ -136,9 +136,19 @@ pub async fn sync_start(app: AppHandle, state: State<'_, AppState>, mode: String
     });
 
     let syncer = Syncer::new(drive, state.store.clone());
+    let store = state.store.clone();
     tokio::spawn(async move {
         let result = syncer.run(&root, mode, cancel, tx).await;
         let st = app.state::<AppState>();
+        // Sincronização confirmada → classificação local, em transação própria. Uma falha aqui
+        // não altera o resultado da sincronização (fica registrada e será tentada de novo).
+        if let Ok(outcome) = &result {
+            let classified = AppState::classify(store, root.id, Trigger::AfterSync, Some(outcome.run_id)).await;
+            let _ = app.emit(
+                "catalog://classified",
+                serde_json::json!({ "ok": classified.is_some(), "summary": classified.map(|c| c.summary) }),
+            );
+        }
         st.sync.lock().await.take();
         let run = st.store.recent_runs(root.id, 1).ok().and_then(|v| v.into_iter().next());
         let payload = match result {

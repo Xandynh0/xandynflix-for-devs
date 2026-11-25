@@ -1,0 +1,13 @@
+[package]
+name = "estudos-catalog"
+version = "0.1.0"
+edition = "2021"
+description = "Classificação determinística da biblioteca (curso, módulo, aula, materiais) — lógica pura, sem rede nem banco"
+
+[dependencies]
+serde.workspace = true
+unicode-normalization = "0.1.26"
+
+[dev-dependencies]
+serde_json.workspace = true
+rand = "0.8"

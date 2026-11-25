@@ -19,10 +19,20 @@ use std::time::Duration;
 pub const MIGRATIONS: &[(&str, &str)] = &[
     ("init", include_str!("migrations/0001_init.sql")),
     ("catalog", include_str!("migrations/0002_catalog.sql")),
+    ("classification", include_str!("migrations/0003_classification.sql")),
 ];
 
 pub mod catalog;
 pub use catalog::{CatalogItem, CommitRequest, CommitStats, FolderSummary, Root, SyncRun, SyncState, Totals};
+
+pub mod catalog_view;
+pub use catalog_view::{
+    pending_category, CourseCard, CourseDetail, DriveEntry, DriveListing, LessonView, MaterialGroupView, MaterialView, ModuleView,
+    PendingItem, PENDING_CATEGORIES,
+};
+
+pub mod classification;
+pub use classification::{CatalogNodeRow, ClassificationOutcome, ClassificationRun, Staleness, Trigger};
 
 pub fn latest_version() -> u32 {
     MIGRATIONS.len() as u32
@@ -57,6 +67,8 @@ pub struct OpenReport {
 pub struct Store {
     conn: Mutex<Connection>,
     path: PathBuf,
+    /// Serializa classificações (uma por vez), sem bloquear leituras/escritas comuns.
+    pub(crate) classify_lock: Mutex<()>,
 }
 
 impl Store {
@@ -79,7 +91,7 @@ impl Store {
             return Err(StoreError::Corrupt(check));
         }
         let report = migrate(&mut conn, &path, migrations)?;
-        Ok((Self { conn: Mutex::new(conn), path }, report))
+        Ok((Self { conn: Mutex::new(conn), path, classify_lock: Mutex::new(()) }, report))
     }
 
     /// Banco em memória (testes).
@@ -87,7 +99,7 @@ impl Store {
         let mut conn = Connection::open_in_memory()?;
         configure(&conn)?;
         migrate(&mut conn, Path::new(":memory:"), MIGRATIONS)?;
-        Ok(Self { conn: Mutex::new(conn), path: PathBuf::from(":memory:") })
+        Ok(Self { conn: Mutex::new(conn), path: PathBuf::from(":memory:"), classify_lock: Mutex::new(()) })
     }
 
     pub fn path(&self) -> &Path {

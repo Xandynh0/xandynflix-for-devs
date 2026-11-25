@@ -29,6 +29,9 @@ export function useSyncEvents() {
           qc.setQueryData(lastResultKey, f);
           qc.setQueryData<LibraryView>(libraryKey, (old) => (old ? { ...old, running: null } : old));
           void qc.invalidateQueries({ queryKey: ["library"], predicate: (q) => q.queryKey[1] !== "lastResult" });
+          // a classificação local roda antes deste evento: catálogo e estrutura já estão atualizados
+          void qc.invalidateQueries({ queryKey: ["catalog"] });
+          void qc.invalidateQueries({ queryKey: ["drive"] });
           if (f.error?.code === "signed_out") void qc.invalidateQueries({ queryKey: authKey });
         },
       }),

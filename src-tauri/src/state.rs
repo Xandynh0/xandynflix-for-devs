@@ -10,8 +10,9 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Duration;
 
-pub const DEFAULT_CACHE_LIMIT: u64 = 2 * 1024 * 1024 * 1024;
-pub const MAX_CACHE_LIMIT: u64 = 500 * 1024 * 1024 * 1024;
+/// Limites em GB decimais (10⁹), como a interface exibe.
+pub const DEFAULT_CACHE_LIMIT: u64 = 2_000_000_000;
+pub const MAX_CACHE_LIMIT: u64 = 500_000_000_000;
 
 pub mod keys {
     pub const CACHE_LIMIT: &str = "cache_limit_bytes";
@@ -66,6 +67,10 @@ impl AppState {
         let interrupted = store.mark_interrupted_runs()?;
         if interrupted > 0 {
             tracing::warn!("{interrupted} sincronização(ões) interrompida(s) marcada(s)");
+        }
+        let interrupted = store.mark_interrupted_classifications()?;
+        if interrupted > 0 {
+            tracing::warn!("{interrupted} classificação(ões) interrompida(s) marcada(s); será feita nova tentativa");
         }
         let limit = store.get_setting::<u64>(keys::CACHE_LIMIT)?.unwrap_or(DEFAULT_CACHE_LIMIT);
         let cache = BlockCache::open(paths::cache_dir(), limit)?;
@@ -151,6 +156,49 @@ impl AppState {
         }
         *guard = Some(Session { drive, proxy, account, offline });
         Ok(status)
+    }
+
+    /// Classifica a raiz localmente (sem rede) numa thread de bloqueio. Nunca propaga erro:
+    /// uma falha fica registrada em `classification_runs` e o catálogo anterior permanece.
+    pub async fn classify(
+        store: Arc<Store>,
+        root_id: i64,
+        trigger: estudos_store::Trigger,
+        sync_run_id: Option<i64>,
+    ) -> Option<estudos_store::ClassificationOutcome> {
+        let joined = tokio::task::spawn_blocking(move || store.classify_root(root_id, trigger, sync_run_id)).await;
+        match joined {
+            Ok(Ok(o)) => Some(o),
+            Ok(Err(e)) => {
+                tracing::warn!("classificação ({}) não concluída; o catálogo anterior foi mantido: {e}", trigger.as_str());
+                None
+            }
+            Err(e) => {
+                tracing::error!("classificação ({}) abortada: {e}", trigger.as_str());
+                None
+            }
+        }
+    }
+
+    /// Na abertura: se o catálogo da raiz ativa estiver desatualizado (sincronização mais nova,
+    /// regras novas, correções alteradas ou execução interrompida), reclassifica localmente.
+    pub async fn classify_if_stale(store: Arc<Store>) {
+        let root = match store.active_root() {
+            Ok(Some(r)) => r,
+            Ok(None) => return,
+            Err(e) => {
+                tracing::warn!("não foi possível ler a raiz ativa para verificar a classificação: {e}");
+                return;
+            }
+        };
+        match store.classification_staleness(root.id) {
+            Ok(s) if s.needs_run() => {
+                tracing::info!("catálogo desatualizado ({s:?}); reclassificando");
+                Self::classify(store, root.id, estudos_store::Trigger::Startup, None).await;
+            }
+            Ok(_) => {}
+            Err(e) => tracing::warn!("não foi possível verificar o estado da classificação: {e}"),
+        }
     }
 
     /// Cancela a sincronização em andamento (se houver) e espera ela encerrar.

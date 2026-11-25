@@ -28,7 +28,7 @@ describe("fluxo de autenticação e configurações", () => {
     expect(await screen.findByText("demo@exemplo.com")).toBeInTheDocument();
     const select = await screen.findByRole("combobox");
     await screen.findByText(/de 2 GB/);
-    fireEvent.change(select, { target: { value: String(5 * 1024 ** 3) } });
+    fireEvent.change(select, { target: { value: String(5e9) } });
     expect(await screen.findByText(/de 5 GB/)).toBeInTheDocument();
 
     const clear = screen.getByRole("button", { name: "Limpar cache" });

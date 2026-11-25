@@ -155,7 +155,7 @@ fn v1_database_upgrades_to_v2_with_backup() {
         assert_eq!(s.schema_version().unwrap(), 1);
     }
     let (s, r) = Store::open(&path).unwrap();
-    assert_eq!((r.from_version, r.to_version), (1, 2));
+    assert_eq!((r.from_version, r.to_version), (1, estudos_store::latest_version()));
     assert!(r.backup.unwrap().exists());
     assert_eq!(s.get_setting::<u64>("cache_limit_bytes").unwrap(), Some(123));
     assert!(s.active_root().unwrap().is_none());

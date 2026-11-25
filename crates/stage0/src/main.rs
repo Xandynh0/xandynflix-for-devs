@@ -68,6 +68,11 @@ enum Cmd {
         #[arg(long)]
         compare_scan: bool,
     },
+    /// Reexecuta a classificação local de um banco (sem rede) e mostra só números agregados.
+    Classify {
+        #[arg(long)]
+        db: PathBuf,
+    },
     /// Inspeciona formatos de arquivos locais via simulador da API.
     ProbeLocal {
         paths: Vec<PathBuf>,
@@ -150,6 +155,20 @@ async fn main() -> Result<()> {
         },
         Cmd::Sync { root, full, db, cancel_after_ms, poison_token, compare_scan } => {
             synccmd::run(drive()?, &root, full, &db, cancel_after_ms, poison_token, compare_scan).await?;
+        }
+        Cmd::Classify { db } => {
+            // Não cria cliente do Drive: nenhuma requisição de rede é possível aqui.
+            let (store, rep) = estudos_store::Store::open(&db)?;
+            anyhow::ensure!(rep.from_version == rep.to_version, "o banco precisava de migração; abra o app para migrar");
+            let root = store.active_root()?.ok_or_else(|| anyhow::anyhow!("nenhuma raiz ativa"))?;
+            println!("antes: {:?}", store.classification_staleness(root.id)?);
+            let o = store.classify_root(root.id, estudos_store::Trigger::Manual, None)?;
+            println!(
+                "classificação #{}: {} itens | +{} ~{} -{} | cursos {} módulos {} aulas {} pendentes {} | correções aplicadas {} órfãs {} recusadas {} | {} ms (regras v{})",
+                o.run_id, o.items, o.inserted, o.updated, o.deleted, o.summary.courses, o.summary.modules, o.summary.lessons,
+                o.summary.pending, o.overrides_applied, o.overrides_orphaned, o.overrides_rejected, o.duration_ms, o.rules_version
+            );
+            println!("depois: {:?}", store.classification_staleness(root.id)?);
         }
         Cmd::ProbeLocal { paths } => {
             let files: Vec<(String, PathBuf)> = paths.iter().enumerate().map(|(i, p)| (format!("local{i}"), p.clone())).collect();

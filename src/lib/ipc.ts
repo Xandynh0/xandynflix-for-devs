@@ -66,6 +66,69 @@ export type FolderEntry = { id: string; name: string };
 export type FolderSummary = { driveId: string; name: string; videos: number; bytes: number; durationMs: number };
 export type SyncFinished = { ok: boolean; run: SyncRun | null; error: { code: string; message: string } | null };
 
+// ---- Catálogo classificado (Etapa 3.4) — somente leitura do banco local ----
+export type CourseCard = {
+  driveId: string;
+  title: string;
+  number: string | null;
+  position: number;
+  collection: string | null;
+  declaredHours: number | null;
+  modules: number;
+  lessons: number;
+  materials: number;
+  durationMs: number;
+  lessonsWithoutDuration: number;
+};
+export type MaterialView = { driveId: string; title: string; kind: string | null; size: number | null };
+export type LessonView = {
+  /** Identidade da aula = arquivo de vídeo no Drive (usada pelo player futuro). */
+  driveId: string;
+  title: string;
+  number: string | null;
+  position: number;
+  durationMs: number | null;
+  tags: string[];
+  attachments: MaterialView[];
+};
+export type MaterialGroupView = { driveId: string; title: string; materials: MaterialView[] };
+export type ModuleView = {
+  driveId: string;
+  title: string;
+  number: string | null;
+  position: number;
+  lessons: LessonView[];
+  materials: MaterialView[];
+  groups: MaterialGroupView[];
+  modules: ModuleView[];
+  lessonCount: number;
+  durationMs: number;
+};
+export type CourseDetail = {
+  course: CourseCard;
+  lessons: LessonView[];
+  modules: ModuleView[];
+  materials: MaterialView[];
+  groups: MaterialGroupView[];
+};
+export type DriveEntry = { driveId: string; name: string; kind: string; size: number | null; durationMs: number | null; children: number };
+export type DriveListing = { folder: DriveEntry; ancestors: DriveEntry[]; entries: DriveEntry[] };
+
+// ---- Pendências de revisão (Etapa 3.5) — somente consulta ----
+export type PendingCategory = "unknown" | "empty_or_aux" | "material" | "structure" | "numbering";
+export type PendingItem = {
+  driveId: string;
+  category: PendingCategory;
+  role: string;
+  kind: string;
+  title: string;
+  originalName: string;
+  reasons: string[];
+  band: "low" | "medium" | "high";
+  location: string[];
+  openFolderId: string | null;
+};
+
 export class AppError extends Error {
   constructor(
     public code: string,
@@ -115,6 +178,10 @@ export const api = {
   syncHistory: (limit = 10) => call<SyncRun[]>("sync_history", { limit }),
   syncStart: (mode: "full" | "incremental") => call<void>("sync_start", { mode }),
   syncCancel: () => call<void>("sync_cancel"),
+  catalogCourses: () => call<CourseCard[]>("catalog_courses"),
+  catalogCourse: (courseId: string) => call<CourseDetail>("catalog_course", { courseId }),
+  driveStructure: (folderId: string | null) => call<DriveListing>("drive_structure", { folderId }),
+  catalogPending: () => call<PendingItem[]>("catalog_pending"),
 };
 
 type SyncHandlers = { progress: (p: SyncProgress) => void; finished: (f: SyncFinished) => void };

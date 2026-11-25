@@ -1,13 +1,15 @@
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { Button } from "../components/ui/Button";
-import { CloudOffIcon, HomeIcon, SettingsIcon } from "../components/ui/icons";
+import { AlertIcon, CloudOffIcon, HomeIcon, SettingsIcon } from "../components/ui/icons";
 import { Wordmark } from "../components/ui/Wordmark";
 import { useAuthStatus, useReconnect } from "../features/auth/useAuth";
 import { useSyncEvents } from "../features/library/useLibrary";
+import { usePending } from "../features/review/ReviewPage";
 import { initials } from "../lib/format";
 
 const nav = [
   { to: "/", label: "Início", icon: HomeIcon, end: true },
+  { to: "/revisao", label: "Revisão", icon: AlertIcon, end: false },
   { to: "/configuracoes", label: "Configurações", icon: SettingsIcon, end: false },
 ];
 
@@ -17,6 +19,10 @@ export function AppShell() {
   const offline = data?.state === "signed_in" && data.offline;
   const reconnect = useReconnect();
   useSyncEvents();
+  const { pathname } = useLocation();
+  // "Início" representa toda a área da biblioteca (lista, curso, estrutura do Drive).
+  const libraryArea = !pathname.startsWith("/configuracoes") && !pathname.startsWith("/revisao");
+  const pendingCount = usePending().data?.length ?? 0;
 
   return (
     <div className="grid h-full grid-cols-[232px_1fr] bg-canvas">
@@ -32,14 +38,19 @@ export function AppShell() {
               end={end}
               className={({ isActive }) =>
                 `group flex h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-fast ${
-                  isActive ? "bg-surface-raised text-fg" : "text-fg-subtle hover:bg-surface-raised/60 hover:text-fg"
+                  isActive || (to === "/" && libraryArea) ? "bg-surface-raised text-fg" : "text-fg-subtle hover:bg-surface-raised/60 hover:text-fg"
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={isActive ? "text-accent" : ""} />
+                  <Icon className={isActive || (to === "/" && libraryArea) ? "text-accent" : ""} />
                   {label}
+                  {to === "/revisao" && pendingCount > 0 && (
+                    <span className="ml-auto rounded-full bg-warning-soft px-2 text-xs font-bold tabular-nums text-warning" aria-label={`${pendingCount} pendentes`}>
+                      {pendingCount}
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>

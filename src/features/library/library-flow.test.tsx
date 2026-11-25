@@ -31,9 +31,9 @@ describe("biblioteca: seleção da pasta e sincronização", () => {
     expect(await screen.findByText(/Sincronização concluída/, {}, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByText(/170 adicionados/)).toBeInTheDocument();
 
-    // pastas de primeiro nível com vídeos (estrutura crua)
-    expect(await screen.findByText("02 - JavaScript moderno")).toBeInTheDocument();
-    expect(screen.getByText(/42 vídeos/)).toBeInTheDocument();
+    // após a sincronização, o catálogo de cursos (títulos limpos, sem o número no título)
+    expect(await screen.findByRole("link", { name: /Curso Órbita Baixa/ })).toBeInTheDocument();
+    expect(screen.getByText("4 cursos")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Backup de cursos" })).toBeInTheDocument();
 
     // sincronização rápida: nenhuma alteração

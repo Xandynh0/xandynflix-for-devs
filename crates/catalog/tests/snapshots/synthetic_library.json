@@ -1,0 +1,934 @@
+{
+  "rules_version": 2,
+  "nodes": [
+    {
+      "drive_id": "id0001",
+      "role": "root",
+      "parent_id": null,
+      "course_id": null,
+      "title": "Biblioteca Fictícia",
+      "number_path": null,
+      "sort_key": "biblioteca fictícia",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0002",
+      "role": "course",
+      "parent_id": "id0001",
+      "course_id": "id0002",
+      "title": "Curso Alfa de Testes",
+      "number_path": [
+        1
+      ],
+      "sort_key": "curso alfa de testes",
+      "position": 1,
+      "declared_hours": 10.0,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "DECLARED_HOURS"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0003",
+      "role": "module",
+      "parent_id": "id0002",
+      "course_id": "id0002",
+      "title": "Decolagem do Curso Alfa",
+      "number_path": [
+        1
+      ],
+      "sort_key": "decolagem do curso alfa",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_GAP"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0004",
+      "role": "lesson",
+      "parent_id": "id0003",
+      "course_id": "id0002",
+      "title": "Boas-vindas ao planeta Xis",
+      "number_path": [
+        1,
+        2
+      ],
+      "sort_key": "boas-vindas ao planeta xis",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0005",
+      "role": "lesson",
+      "parent_id": "id0003",
+      "course_id": "id0002",
+      "title": "Montando o laboratório imaginário",
+      "number_path": [
+        1,
+        3
+      ],
+      "sort_key": "montando o laboratório imaginário",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0006",
+      "role": "lesson",
+      "parent_id": "id0003",
+      "course_id": "id0002",
+      "title": "Fechamento fictício",
+      "number_path": [
+        1,
+        5
+      ],
+      "sort_key": "fechamento fictício",
+      "position": 3,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0007",
+      "role": "module",
+      "parent_id": "id0002",
+      "course_id": "id0002",
+      "title": "Aprofundando",
+      "number_path": [
+        2
+      ],
+      "sort_key": "aprofundando",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_GAP"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0008",
+      "role": "lesson",
+      "parent_id": "id0007",
+      "course_id": "id0002",
+      "title": "Tópico 1",
+      "number_path": [
+        2,
+        1
+      ],
+      "sort_key": "tópico 0000000001",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0009",
+      "role": "lesson",
+      "parent_id": "id0007",
+      "course_id": "id0002",
+      "title": "Tópico 2",
+      "number_path": [
+        2,
+        2
+      ],
+      "sort_key": "tópico 0000000002",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0010",
+      "role": "lesson",
+      "parent_id": "id0007",
+      "course_id": "id0002",
+      "title": "Tópico 3",
+      "number_path": [
+        2,
+        3
+      ],
+      "sort_key": "tópico 0000000003",
+      "position": 3,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0011",
+      "role": "lesson",
+      "parent_id": "id0007",
+      "course_id": "id0002",
+      "title": "Tópico 10",
+      "number_path": [
+        2,
+        10
+      ],
+      "sort_key": "tópico 0000000010",
+      "position": 4,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0012",
+      "role": "lesson",
+      "parent_id": "id0007",
+      "course_id": "id0002",
+      "title": "Tópico 11",
+      "number_path": [
+        2,
+        11
+      ],
+      "sort_key": "tópico 0000000011",
+      "position": 5,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0013",
+      "role": "lesson",
+      "parent_id": "id0007",
+      "course_id": "id0002",
+      "title": "Tópico 12",
+      "number_path": [
+        2,
+        12
+      ],
+      "sort_key": "tópico 0000000012",
+      "position": 6,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0014",
+      "role": "course",
+      "parent_id": "id0001",
+      "course_id": "id0014",
+      "title": "Curso Beta",
+      "number_path": [
+        2
+      ],
+      "sort_key": "curso beta",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0015",
+      "role": "module",
+      "parent_id": "id0014",
+      "course_id": "id0014",
+      "title": "Ponto de partida",
+      "number_path": [
+        1
+      ],
+      "sort_key": "ponto de partida",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_GAP"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0016",
+      "role": "lesson",
+      "parent_id": "id0015",
+      "course_id": "id0014",
+      "title": "Visão geral",
+      "number_path": [
+        2,
+        1,
+        1
+      ],
+      "sort_key": "visão geral",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0017",
+      "role": "lesson",
+      "parent_id": "id0015",
+      "course_id": "id0014",
+      "title": "Primeiro exemplo",
+      "number_path": [
+        2,
+        1,
+        3
+      ],
+      "sort_key": "primeiro exemplo",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0018",
+      "role": "module",
+      "parent_id": "id0014",
+      "course_id": "id0014",
+      "title": "Prática",
+      "number_path": [
+        2
+      ],
+      "sort_key": "prática",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0019",
+      "role": "lesson",
+      "parent_id": "id0018",
+      "course_id": "id0014",
+      "title": "Desafio: montar uma calculadora",
+      "number_path": [
+        2,
+        2,
+        1
+      ],
+      "sort_key": "desafio: montar uma calculadora",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [
+        "challenge"
+      ],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH",
+        "TAG_CHALLENGE"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0020",
+      "role": "lesson",
+      "parent_id": "id0018",
+      "course_id": "id0014",
+      "title": "Projeto da nave fictícia - parte 1",
+      "number_path": [
+        2,
+        2,
+        2
+      ],
+      "sort_key": "projeto da nave fictícia - parte 0000000001",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [
+        "project"
+      ],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH",
+        "TAG_PROJECT"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0021",
+      "role": "course",
+      "parent_id": "id0001",
+      "course_id": "id0021",
+      "title": "Curso Gama",
+      "number_path": [
+        3
+      ],
+      "sort_key": "curso gama",
+      "position": 3,
+      "declared_hours": 8.0,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "DECLARED_HOURS"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0022",
+      "role": "module",
+      "parent_id": "id0021",
+      "course_id": "id0021",
+      "title": "Coração da questão",
+      "number_path": [
+        1
+      ],
+      "sort_key": "coração da questão",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NFC_NORMALIZED"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0023",
+      "role": "lesson",
+      "parent_id": "id0022",
+      "course_id": "id0021",
+      "title": "Lições do Curso Gama",
+      "number_path": [
+        1,
+        1
+      ],
+      "sort_key": "lições do curso gama",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH",
+        "NFC_NORMALIZED"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0024",
+      "role": "lesson",
+      "parent_id": "id0022",
+      "course_id": "id0021",
+      "title": "Sessão extra do Curso Gama",
+      "number_path": [
+        1,
+        2
+      ],
+      "sort_key": "sessão extra do curso gama",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH",
+        "NFC_NORMALIZED"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0025",
+      "role": "course",
+      "parent_id": "id0001",
+      "course_id": "id0025",
+      "title": "Curso Delta",
+      "number_path": [
+        4
+      ],
+      "sort_key": "curso delta",
+      "position": 4,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "DUPLICATE_NUMBER_TIEBREAK"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0026",
+      "role": "module",
+      "parent_id": "id0025",
+      "course_id": "id0025",
+      "title": "Base",
+      "number_path": [
+        1
+      ],
+      "sort_key": "base",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0027",
+      "role": "lesson",
+      "parent_id": "id0026",
+      "course_id": "id0025",
+      "title": "Aula única",
+      "number_path": [
+        1,
+        1
+      ],
+      "sort_key": "aula única",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0028",
+      "role": "course",
+      "parent_id": "id0001",
+      "course_id": "id0028",
+      "title": "Curso Épsilon",
+      "number_path": [
+        4
+      ],
+      "sort_key": "curso épsilon",
+      "position": 5,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "DUPLICATE_NUMBER_TIEBREAK"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0029",
+      "role": "module",
+      "parent_id": "id0028",
+      "course_id": "id0028",
+      "title": "Base",
+      "number_path": [
+        1
+      ],
+      "sort_key": "base",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0030",
+      "role": "lesson",
+      "parent_id": "id0029",
+      "course_id": "id0028",
+      "title": "Aula única",
+      "number_path": [
+        1,
+        1
+      ],
+      "sort_key": "aula única",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0031",
+      "role": "course",
+      "parent_id": "id0001",
+      "course_id": "id0031",
+      "title": "Curso Zeta com um nome muito comprido que foi cortado no fim de propósito",
+      "number_path": [
+        5
+      ],
+      "sort_key": "curso zeta com um nome muito comprido que foi cortado no fim de propósito",
+      "position": 6,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "TITLE_POSSIBLY_TRUNCATED"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0032",
+      "role": "module",
+      "parent_id": "id0031",
+      "course_id": "id0031",
+      "title": "Início",
+      "number_path": [
+        1
+      ],
+      "sort_key": "início",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0033",
+      "role": "lesson",
+      "parent_id": "id0032",
+      "course_id": "id0031",
+      "title": "Abertura",
+      "number_path": [
+        1,
+        1
+      ],
+      "sort_key": "abertura",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0034",
+      "role": "lesson",
+      "parent_id": "id0032",
+      "course_id": "id0031",
+      "title": "Despedida do Curso Zeta",
+      "number_path": [
+        1,
+        2
+      ],
+      "sort_key": "despedida do curso zeta",
+      "position": 2,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": false,
+      "band": "high",
+      "confidence": 0.95,
+      "reasons": [
+        "STRUCTURE_MATCH",
+        "PATTERN_PROVEN",
+        "NUMBER_MATCH"
+      ],
+      "review": "auto"
+    },
+    {
+      "drive_id": "id0035",
+      "role": "ignored",
+      "parent_id": "id0001",
+      "course_id": null,
+      "title": "50 lista auxiliar",
+      "number_path": null,
+      "sort_key": "0000000050 lista auxiliar",
+      "position": 7,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": null,
+      "attached_to": null,
+      "hidden": true,
+      "band": "low",
+      "confidence": 0.35,
+      "reasons": [
+        "NO_MEDIA"
+      ],
+      "review": "pending"
+    },
+    {
+      "drive_id": "id0036",
+      "role": "material",
+      "parent_id": "id0035",
+      "course_id": null,
+      "title": "lista",
+      "number_path": null,
+      "sort_key": "lista",
+      "position": 1,
+      "declared_hours": null,
+      "tags": [],
+      "material_kind": "code",
+      "attached_to": null,
+      "hidden": false,
+      "band": "low",
+      "confidence": 0.35,
+      "reasons": [
+        "AMBIGUOUS_PARENT"
+      ],
+      "review": "pending"
+    }
+  ],
+  "overrides": [],
+  "summary": {
+    "courses": 6,
+    "modules": 8,
+    "lessons": 19,
+    "materials": 1,
+    "material_groups": 0,
+    "collections": 0,
+    "ignored": 1,
+    "unknown": 0,
+    "high": 34,
+    "medium": 0,
+    "low": 2,
+    "pending": 2
+  }
+}

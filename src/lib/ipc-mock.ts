@@ -1,10 +1,11 @@
 // Backend simulado para rodar a interface no navegador (`npm run dev`) e nos testes,
 // sem Tauri e sem Google. Nunca é usado dentro do app empacotado.
 import type { FolderEntry, FolderSummary, LibraryView, Root, SyncFinished, SyncProgress, SyncRun, Totals } from "./ipc";
+import { MOCK_COURSES, mockCourse, mockCourses, mockDrive, mockPending } from "./ipc-mock-catalog";
 
 type Dict = Record<string, unknown>;
 
-const GB = 1024 ** 3;
+const GB = 1e9;
 
 /** Árvore simulada do Meu Drive (só pastas importam para o seletor). */
 const TREE: Record<string, FolderEntry[]> = {
@@ -12,24 +13,19 @@ const TREE: Record<string, FolderEntry[]> = {
     { id: "lib", name: "Backup de cursos" },
     { id: "photos", name: "Fotos" },
   ],
-  lib: [
-    { id: "c1", name: "01 - Lógica de programação" },
-    { id: "c2", name: "02 - JavaScript moderno" },
-    { id: "c3", name: "10 - React avançado" },
-  ],
+  lib: MOCK_COURSES.map((c) => ({ id: c.id, name: c.orig })),
   photos: [],
-  c1: [{ id: "c1m1", name: "Mod 01 - Introdução" }],
-  c2: [],
-  c3: [],
-  c1m1: [],
+  ...Object.fromEntries(MOCK_COURSES.map((c) => [c.id, c.modules.map((m) => ({ id: m.id, name: m.orig }))])),
 };
 const NAMES: Record<string, string> = Object.fromEntries(Object.values(TREE).flat().map((f) => [f.id, f.name]));
 
-const FOLDERS: FolderSummary[] = [
-  { driveId: "c1", name: "01 - Lógica de programação", videos: 42, bytes: 3.1 * GB, durationMs: 9.5 * 3600_000 },
-  { driveId: "c2", name: "02 - JavaScript moderno", videos: 64, bytes: 5.4 * GB, durationMs: 14 * 3600_000 },
-  { driveId: "c3", name: "10 - React avançado", videos: 51, bytes: 4.2 * GB, durationMs: 11.2 * 3600_000 },
-];
+const FOLDERS: FolderSummary[] = mockCourses().map((c) => ({
+  driveId: c.driveId,
+  name: MOCK_COURSES.find((m) => m.id === c.driveId)!.orig,
+  videos: c.lessons,
+  bytes: c.lessons * 9e7,
+  durationMs: c.durationMs,
+}));
 
 type Handlers = { progress: (p: SyncProgress) => void; finished: (f: SyncFinished) => void };
 
@@ -50,6 +46,12 @@ function freshState() {
     syncDurationMs: 900,
     /** Próxima sincronização falha com este erro. */
     failNextSync: null as null | { code: string; message: string },
+    /** Consultas do catálogo falham (testes de estado de erro). */
+    failCatalog: false,
+    /** Biblioteca sincronizada mas sem cursos visíveis. */
+    emptyCatalog: false,
+    /** Pendências: "mock" (fictícias), "none" (estado vazio) ou "error". */
+    pending: "mock" as "mock" | "none" | "error",
   };
 }
 
@@ -269,6 +271,30 @@ export async function mockInvoke<T>(cmd: string, args?: Dict): Promise<T> {
     case "library_folders": {
       const root = activeRoot();
       return r(root && state.synced.has(root.id) ? FOLDERS : []);
+    }
+    case "catalog_courses": {
+      if (state.failCatalog) throw { code: "database", message: "Falha simulada ao ler o catálogo." };
+      const root = activeRoot();
+      return r(root && state.synced.has(root.id) && !state.emptyCatalog ? mockCourses() : []);
+    }
+    case "catalog_course": {
+      if (state.failCatalog) throw { code: "database", message: "Falha simulada ao ler o catálogo." };
+      const c = mockCourse(String(args?.courseId));
+      if (!c) throw { code: "not_found", message: "Curso não encontrado na biblioteca atual." };
+      return r(c);
+    }
+    case "catalog_pending": {
+      if (state.pending === "error") throw { code: "database", message: "Falha simulada ao ler as pendências." };
+      const root = activeRoot();
+      if (!root || !state.synced.has(root.id) || state.pending === "none") return r([]);
+      return r(mockPending(root.name));
+    }
+    case "drive_structure": {
+      const root = activeRoot();
+      if (!root || !state.synced.has(root.id)) throw { code: "no_root", message: "Nenhuma biblioteca selecionada." };
+      const l = mockDrive(root.driveId, root.name, (args?.folderId as string | null) ?? null);
+      if (!l) throw { code: "not_found", message: "Pasta não encontrada no espelho local." };
+      return r(l);
     }
     case "sync_history": {
       const root = activeRoot();

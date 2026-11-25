@@ -25,7 +25,10 @@ fn main() {
                 st.db_report.path.display(),
                 st.db_report.backup.as_ref().map(|b| format!(" — backup: {}", b.display())).unwrap_or_default()
             );
+            let store = st.store.clone();
             app.manage(st);
+            // Classificação pendente/interrompida: nova tentativa local em segundo plano.
+            tauri::async_runtime::spawn(state::AppState::classify_if_stale(store));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -35,6 +38,10 @@ fn main() {
             commands::auth::auth_login,
             commands::auth::auth_cancel_login,
             commands::auth::auth_logout,
+            commands::catalog::catalog_courses,
+            commands::catalog::catalog_course,
+            commands::catalog::drive_structure,
+            commands::catalog::catalog_pending,
             commands::library::library_get,
             commands::library::library_browse,
             commands::library::library_set_root,
