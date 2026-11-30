@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from "react-router";
-import { CloudOffIcon, HomeIcon, AlertIcon, SettingsIcon } from "../components/ui/icons";
+import { CloudOffIcon, CompassIcon, HomeIcon, AlertIcon, RouteIcon, SettingsIcon, TrophyIcon } from "../components/ui/icons";
+import { StudyWidget } from "../features/progress/StudyWidget";
 import { Wordmark } from "../components/ui/Wordmark";
 import { useAuthStatus, useReconnect } from "../features/auth/useAuth";
 import { useSyncEvents } from "../features/library/useLibrary";
@@ -9,6 +10,9 @@ import { Spinner } from "../components/ui/Spinner";
 
 const nav = [
   { to: "/", label: "Início", icon: HomeIcon, end: true },
+  { to: "/explorar", label: "Explorar", icon: CompassIcon, end: false },
+  { to: "/trilhas", label: "Trilhas", icon: RouteIcon, end: false },
+  { to: "/progresso", label: "Progresso", icon: TrophyIcon, end: false },
   { to: "/revisao", label: "Revisão", icon: AlertIcon, end: false },
   { to: "/configuracoes", label: "Configurações", icon: SettingsIcon, end: false },
 ];
@@ -26,7 +30,9 @@ export function AppShell() {
   useSyncEvents();
   const { pathname } = useLocation();
   // "Início" representa toda a área da biblioteca (lista, curso, estrutura do Drive).
-  const libraryArea = !pathname.startsWith("/configuracoes") && !pathname.startsWith("/revisao");
+  const libraryArea = !["/configuracoes", "/revisao", "/progresso", "/trilhas", "/explorar", "/areas"].some((p) => pathname.startsWith(p));
+  // "Explorar" representa também as páginas de área.
+  const exploreArea = pathname.startsWith("/areas");
   const pendingCount = usePending().data?.length ?? 0;
 
   return (
@@ -46,14 +52,14 @@ export function AppShell() {
               to={to}
               end={end}
               className={({ isActive }) => {
-                const on = isActive || (to === "/" && libraryArea);
+                const on = isActive || (to === "/" && libraryArea) || (to === "/explorar" && exploreArea);
                 return `group flex h-12 items-center gap-3.5 px-6 text-[15px] font-bold transition-fast ${
                   on ? "bg-canvas text-fg shadow-bar-start" : "text-fg-muted hover:bg-surface-raised hover:text-fg"
                 }`;
               }}
             >
               {({ isActive }) => {
-                const on = isActive || (to === "/" && libraryArea);
+                const on = isActive || (to === "/" && libraryArea) || (to === "/explorar" && exploreArea);
                 return (
                   <>
                     <Icon className={on ? "text-accent" : "text-fg-subtle transition-fast group-hover:text-fg"} />
@@ -72,6 +78,8 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+
+        <StudyWidget />
 
         {account && (
           <div className="mt-auto flex items-center gap-3 border-t border-border px-6 py-4">

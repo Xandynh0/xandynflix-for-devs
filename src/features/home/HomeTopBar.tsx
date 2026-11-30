@@ -5,8 +5,8 @@ import { formatRelative } from "../../lib/format";
 import { useCatalogParams } from "../catalog/useCatalogParams";
 
 /**
- * Barra superior da página inicial: a busca do catálogo (mesmo parâmetro `q` da URL, mesmo nome
- * acessível "Buscar cursos") e — ÚNICO lugar da página — o estado e a ação de sincronização.
+ * Barra superior da página inicial: a busca (mesmo parâmetro `q` da URL; encontra cursos, trilhas
+ * e áreas) e — ÚNICO lugar da página — o estado e a ação de sincronização.
  */
 export function HomeTopBar({
   searchable,
@@ -26,8 +26,8 @@ export function HomeTopBar({
     <div className="flex items-center gap-x-6 border-b border-border px-10 py-3">
       {searchable && (
         <SearchInput
-          aria-label="Buscar cursos"
-          placeholder="Buscar cursos…"
+          aria-label="Buscar cursos, trilhas e áreas"
+          placeholder="Buscar cursos, trilhas e áreas…"
           value={q}
           onChange={(e) => setQuery(e.target.value)}
           className="min-w-0 max-w-xl flex-1"

@@ -23,6 +23,7 @@ const card = (over: Partial<CourseCard>): CourseCard => ({
   materials: 0,
   durationMs: 0,
   lessonsWithoutDuration: 0,
+  ordinal: 1,
   ...over,
 });
 const lesson = (driveId: string): LessonView => ({ driveId, title: driveId, number: null, position: 1, durationMs: null, tags: [], attachments: [] });
@@ -84,7 +85,7 @@ describe("página inicial", () => {
   it("busca na barra superior: recolhe o hero, filtra a grade e volta ao limpar", async () => {
     render(<App />);
     await screen.findByRole("region", { name: "Curso em destaque" });
-    const search = screen.getByRole("searchbox", { name: "Buscar cursos" });
+    const search = screen.getByRole("searchbox", { name: "Buscar cursos, trilhas e áreas" });
     fireEvent.change(search, { target: { value: "zenite" } });
     expect(await screen.findByText("1 de 4 cursos")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Curso em destaque" })).not.toBeInTheDocument();

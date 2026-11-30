@@ -30,16 +30,37 @@ export function matchesDuration(ms: number, f: DurationFilter): boolean {
   return ms > 10 * H;
 }
 
-/** Todas as palavras da busca precisam aparecer no título, número ou coleção (sem acento). */
-export function matchesQuery(c: CourseCard, q: string): boolean {
+/** Todas as palavras da busca precisam aparecer no título, número, coleção ou `extra` (sem acento). */
+export function matchesQuery(c: CourseCard, q: string, extra = ""): boolean {
   const words = fold(q).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const hay = fold([c.title, c.number ?? "", c.collection ?? ""].join(" "));
+  const hay = fold([c.title, c.number ?? "", c.collection ?? "", extra].join(" "));
   return words.every((w) => hay.includes(w));
 }
 
-export function filterAndSort(courses: CourseCard[], q: string, sort: SortKey, dur: DurationFilter): CourseCard[] {
-  const out = courses.filter((c) => matchesQuery(c, q) && matchesDuration(c.durationMs, dur));
+/** Valor do filtro de área para cursos visíveis sem classificação. */
+export const UNCLASSIFIED = "nao-classificados";
+
+/** Classificação usada pela busca e pelo filtro (área, subárea, código e nomes). */
+export type Facets = (c: CourseCard) => { area: string; subarea: string; text: string } | null;
+
+/**
+ * Filtra e ordena. Com `facets`: a busca considera também código XF, área e subárea; `area` e
+ * `subarea` restringem pela classificação (`UNCLASSIFIED` = só os não classificados).
+ */
+export function filterAndSort(
+  courses: CourseCard[],
+  q: string,
+  sort: SortKey,
+  dur: DurationFilter,
+  { facets, area = "", subarea = "" }: { facets?: Facets; area?: string; subarea?: string } = {},
+): CourseCard[] {
+  const out = courses.filter((c) => {
+    const f = facets?.(c) ?? null;
+    if (area === UNCLASSIFIED ? f !== null : area && f?.area !== area) return false;
+    if (subarea && area !== UNCLASSIFIED && f?.subarea !== subarea) return false;
+    return matchesQuery(c, q, f?.text) && matchesDuration(c.durationMs, dur);
+  });
   const byTitle = (a: CourseCard, b: CourseCard) => naturalCompare(a.title, b.title) || a.driveId.localeCompare(b.driveId);
   if (sort === "nome") return out.sort(byTitle);
   if (sort === "duracao") return out.sort((a, b) => b.durationMs - a.durationMs || byTitle(a, b));

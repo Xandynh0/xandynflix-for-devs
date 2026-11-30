@@ -117,6 +117,7 @@ function card(c: C, i: number): CourseCard {
     materials,
     durationMs: sum(all),
     lessonsWithoutDuration: all.filter((l) => l.min == null).length,
+    ordinal: 1,
   };
 }
 

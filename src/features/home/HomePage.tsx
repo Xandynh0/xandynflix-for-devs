@@ -6,11 +6,14 @@ import { Notice } from "../../components/ui/Surface";
 import { toAppError } from "../../lib/ipc";
 import { useAuthStatus } from "../auth/useAuth";
 import { LibraryCatalog } from "../catalog/LibraryCatalog";
+import { SearchMatches } from "../explore/SearchMatches";
+import { YourTrail } from "./YourTrail";
 import { useCourses } from "../catalog/useCatalog";
 import { useCatalogParams } from "../catalog/useCatalogParams";
 import { FolderPicker } from "../library/FolderPicker";
 import { SyncProgressView, SyncResultView } from "../library/SyncPanel";
 import { useLastResult, useLibrary, useStartSync } from "../library/useLibrary";
+import { useLastWatched } from "../progress/useProgress";
 import { pickFeatured } from "./featured";
 import { HERO_HEIGHT, HomeHero } from "./HomeHero";
 import { HomeTopBar } from "./HomeTopBar";
@@ -71,11 +74,19 @@ function LibraryHome({ onChangeFolder, offline }: { onChangeFolder: () => void; 
   const synced = !!view.state.lastSuccessAt;
   const courses = useCourses(synced);
   const start = useStartSync();
-  const { searching } = useCatalogParams();
+  const { searching, q } = useCatalogParams();
   const running = view.running;
   const startErr = start.error ? toAppError(start.error) : null;
   const featured = useMemo(() => (courses.data ? pickFeatured(courses.data) : null), [courses.data]);
-  const showHero = synced && !searching && (!!featured || courses.isPending);
+  // Com histórico, o hero continua de onde parou (curso ainda visível no catálogo); senão, destaque.
+  const last = useLastWatched(synced);
+  const resumeCourse = useMemo(
+    () => (last.data && courses.data ? (courses.data.find((c) => c.driveId === last.data!.courseId && c.lessons > 0) ?? null) : null),
+    [last.data, courses.data],
+  );
+  const heroCourse = resumeCourse ?? featured;
+  const heroPending = courses.isPending || last.isPending;
+  const showHero = synced && !searching && (!!heroCourse || heroPending);
 
   return (
     <>
@@ -100,7 +111,12 @@ function LibraryHome({ onChangeFolder, offline }: { onChangeFolder: () => void; 
       </div>
 
       <div className={`grid gap-4 px-10 pt-5 2xl:gap-6 2xl:pt-6 ${showHero ? "2xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
-        {showHero && (featured ? <HomeHero course={featured} /> : <Skeleton className={HERO_HEIGHT} />)}
+        {showHero &&
+          (heroCourse && !heroPending ? (
+            <HomeHero key={heroCourse.driveId} course={heroCourse} resumeLessonId={resumeCourse ? last.data!.lessonId : undefined} />
+          ) : (
+            <Skeleton className={HERO_HEIGHT} />
+          ))}
         <LibraryPanel
           name={root.name}
           courses={courses.data?.length ?? null}
@@ -109,6 +125,9 @@ function LibraryHome({ onChangeFolder, offline }: { onChangeFolder: () => void; 
           changeDisabled={!!running || offline}
         />
       </div>
+
+      {synced && !searching && <YourTrail />}
+      {synced && searching && <SearchMatches q={q} />}
 
       {synced ? (
         <LibraryCatalog />

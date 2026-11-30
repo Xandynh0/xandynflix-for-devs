@@ -1,8 +1,9 @@
 // Backend simulado para rodar a interface no navegador (`npm run dev`) e nos testes,
 // sem Tauri e sem Google. Nunca é usado dentro do app empacotado.
-import type { CachedRanges, FolderEntry, FolderSummary, LibraryView, PlayerDiagnosis, PlayerPrefs, Root, SyncFinished, SyncProgress, SyncRun, Totals } from "./ipc";
+import type { CachedRanges, FolderEntry, FolderSummary, LibraryView, PlayerDiagnosis, PlayerPrefs, PulseDto, Root, SyncFinished, SyncProgress, SyncRun, Totals } from "./ipc";
 import { PLAYBACK_RATES } from "./ipc";
 import { MOCK_COURSES, mockCourse, mockCourses, mockDrive, mockLessonContext, mockPending } from "./ipc-mock-catalog";
+import { freshProgress, mockCourseProgress, mockLastWatched, mockLessonProgress, mockOverview, mockPulse, mockStudy } from "./ipc-mock-progress";
 
 type Dict = Record<string, unknown>;
 
@@ -78,6 +79,13 @@ function freshState() {
     reconnectCalls: 0,
     /** Trechos reais do cache para player_cached_ranges (null = sem versão conhecida). */
     playerCachedRanges: null as CachedRanges | null,
+    /** Números de cursos sem vídeos no Drive (catalog_unavailable). Fictícios: o 89 não existe no simulador. */
+    unavailable: ["89"] as string[],
+    /** Trilha seguida (settings `followed_trail`) e quantas gravações houve. */
+    followedTrail: null as string | null,
+    followWrites: 0,
+    /** Progresso e gamificação (Etapa 6). */
+    progress: freshProgress(),
   };
 }
 
@@ -320,6 +328,19 @@ export async function mockInvoke<T>(cmd: string, args?: Dict): Promise<T> {
       }
       return r(c);
     }
+    case "catalog_unavailable": {
+      const root = activeRoot();
+      return r(root && state.synced.has(root.id) ? state.unavailable.map((number) => ({ number })) : []);
+    }
+    case "trail_followed_get":
+      return r(state.followedTrail);
+    case "trail_follow_set": {
+      const slug = (args?.slug as string | null | undefined) ?? null;
+      if (slug !== null && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw { code: "invalid", message: "Trilha inválida." };
+      state.followedTrail = slug;
+      state.followWrites += 1;
+      return r(slug);
+    }
     case "catalog_pending": {
       if (state.pending === "error") throw { code: "database", message: "Falha simulada ao ler as pendências." };
       const root = activeRoot();
@@ -380,6 +401,18 @@ export async function mockInvoke<T>(cmd: string, args?: Dict): Promise<T> {
       state.playerPrefsWrites += 1;
       return r(p);
     }
+    case "progress_pulse":
+      return r(mockPulse(state.progress, args?.pulse as PulseDto));
+    case "progress_course":
+      return r(mockCourseProgress(state.progress, String(args?.courseId)));
+    case "progress_lesson":
+      return r(mockLessonProgress(state.progress, String(args?.lessonId)));
+    case "progress_last":
+      return r(mockLastWatched(state.progress));
+    case "progress_overview":
+      return r(mockOverview(state.progress));
+    case "progress_study":
+      return r(mockStudy(state.progress));
     default:
       throw { code: "unknown_command", message: `comando simulado desconhecido: ${cmd}` };
   }

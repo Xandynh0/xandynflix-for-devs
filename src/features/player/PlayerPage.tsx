@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "../../components/ui/Button";
-import { ArrowLeftIcon, CloseIcon, NextLessonIcon, PlayIcon, PrevLessonIcon } from "../../components/ui/icons";
+import { ArrowLeftIcon, CheckIcon, CloseIcon, NextLessonIcon, PlayIcon, PrevLessonIcon } from "../../components/ui/icons";
 import { Notice, Tag } from "../../components/ui/Surface";
 import { formatDuration } from "../../lib/format";
 import { api, isTauri, setWindowFullscreen, toAppError, type LessonContext, type MaterialGroupView, type MaterialView, type PlayerSource } from "../../lib/ipc";
@@ -13,6 +13,9 @@ import { TAG_LABEL } from "../catalog/labels";
 import { emitPlaybackEvent } from "./playbackEvents";
 import { PlayerMaterialRow } from "./PlayerMaterialRow";
 import { VideoPlayer } from "./VideoPlayer";
+import { lessonStatus, toMap, type LessonStatus } from "../progress/progress";
+import { useCourseProgress } from "../progress/useProgress";
+import { GameToasts } from "../progress/GameToasts";
 
 /** Altura do palco: cabe na janela (menos cabeçalho e título) e respeita 16:9 da largura útil. */
 const STAGE_H = "h-[max(320px,min(calc(100vh-10.5rem),56.25vw))]";
@@ -121,6 +124,7 @@ export function PlayerPage() {
   const showList = listOpen && !fullscreen;
   return (
     <div className="flex h-full flex-col bg-canvas">
+      <GameToasts />
       {!fullscreen && <TopBar onBack={back} ctx={c} listOpen={listOpen} onToggleList={toggleList} />}
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="relative flex">
@@ -262,6 +266,7 @@ function LessonInfo({ ctx, offline, changed, onNavigate }: { ctx: LessonContext;
 /** Aulas do mesmo módulo (ou do curso, se a aula estiver fora de módulo), com a atual destacada. */
 function LessonList({ ctx, onClose }: { ctx: LessonContext; onClose: () => void }) {
   const mod = ctx.modules.at(-1);
+  const progress = toMap(useCourseProgress(ctx.course.driveId).data);
   const current = useRef<HTMLLIElement>(null);
   useEffect(() => {
     void current.current?.scrollIntoView?.({ block: "nearest" });
@@ -316,11 +321,23 @@ function LessonList({ ctx, onClose }: { ctx: LessonContext; onClose: () => void 
                   )}
                 </span>
                 <span className="font-data shrink-0 text-meta tabular-nums text-fg-subtle">{l.durationMs != null ? formatDuration(l.durationMs) : "—"}</span>
+                <LessonMark status={lessonStatus(progress.get(l.driveId))} />
               </Link>
             </li>
           );
         })}
       </ol>
     </aside>
+  );
+}
+
+/** Marca de aula concluída (verde) — sem marca para as não concluídas. */
+export function LessonMark({ status }: { status: LessonStatus }) {
+  if (status !== "completed") return <span aria-hidden="true" className="w-3.5 shrink-0" />;
+  return (
+    <span className="shrink-0 self-center text-success" title="Concluída">
+      <CheckIcon width={14} height={14} aria-hidden="true" />
+      <span className="sr-only">Concluída</span>
+    </span>
   );
 }

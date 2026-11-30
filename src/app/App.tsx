@@ -1,5 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
+import { ProgressPage } from "../features/progress/ProgressPage";
+import { AreaPage } from "../features/explore/AreaPage";
+import { ExplorePage } from "../features/explore/ExplorePage";
+import { TrailPage } from "../features/trails/TrailPage";
+import { TrailsPage } from "../features/trails/TrailsPage";
 import { HashRouter, Route, Routes } from "react-router";
 import { AuthGate } from "../features/auth/AuthGate";
 import { CoursePage } from "../features/catalog/CoursePage";
@@ -57,6 +62,11 @@ function AppRoutes() {
         <Route index element={<HomePage />} />
         <Route path="curso/:courseId" element={<CoursePage />} />
         <Route path="estrutura" element={<DriveStructurePage />} />
+        <Route path="explorar" element={<ExplorePage />} />
+        <Route path="areas/:areaId" element={<AreaPage />} />
+        <Route path="trilhas" element={<TrailsPage />} />
+        <Route path="trilhas/:slug" element={<TrailPage />} />
+        <Route path="progresso" element={<ProgressPage />} />
         <Route path="revisao" element={<ReviewPage />} />
         <Route path="configuracoes" element={<SettingsPage />} />
       </Route>

@@ -79,6 +79,8 @@ export type CourseCard = {
   materials: number;
   durationMs: number;
   lessonsWithoutDuration: number;
+  /** Ordem entre os cursos visíveis com o mesmo número (1 = primeiro). O 2º "31" é 2 (XF-031B). */
+  ordinal: number;
 };
 export type MaterialView = { driveId: string; title: string; kind: string | null; size: number | null };
 export type LessonView = {
@@ -111,6 +113,8 @@ export type CourseDetail = {
   materials: MaterialView[];
   groups: MaterialGroupView[];
 };
+/** Curso que existe no Drive, mas está sem vídeos (oculto do catálogo): só o número. */
+export type UnavailableCourse = { number: string };
 export type DriveEntry = { driveId: string; name: string; kind: string; size: number | null; durationMs: number | null; children: number };
 export type DriveListing = { folder: DriveEntry; ancestors: DriveEntry[]; entries: DriveEntry[] };
 
@@ -168,6 +172,76 @@ export function sanitizePlayerPrefs(p: unknown): PlayerPrefs {
   return { volume, muted, rate };
 }
 
+// ---- Progresso e gamificação (Etapa 6) — tudo calculado no backend, só no banco local ----
+/** Pulso do player: só o estado REAL da reprodução. O horário é sempre o do backend. */
+export type PulseDto = {
+  sessionId: string;
+  seq: number;
+  courseId: string;
+  lessonId: string;
+  /** Tocando de verdade: sem pausa, carregamento, erro, recuperação, e com a janela visível. */
+  playing: boolean;
+  positionS: number;
+  durationS: number | null;
+  /** Trecho [de, até) tocado continuamente desde o pulso anterior (s). */
+  played: [number, number] | null;
+  /** `getTimezoneOffset()` (minutos): virada do dia às 04:00 locais. */
+  tzOffsetMin: number;
+};
+
+export type GameEvent =
+  | { type: "lesson_completed"; lessonId: string }
+  | { type: "module_completed"; moduleId: string }
+  | { type: "course_completed"; courseId: string }
+  | { type: "daily_goal_met"; day: string }
+  | { type: "xp"; kind: "daily_goal" | "lesson" | "module" | "course"; amount: number }
+  | { type: "achievement"; id: string };
+
+export type PulseOutcome = {
+  accepted: boolean;
+  creditedMs: number;
+  day: string;
+  dayWatchedMs: number;
+  lessonWatchedMs: number;
+  events: GameEvent[];
+};
+
+export type LessonProgress = {
+  lessonId: string;
+  courseId: string;
+  durationS: number | null;
+  positionS: number;
+  coveredS: number;
+  watchedMs: number;
+  completed: boolean;
+  lastWatchedAtMs: number;
+};
+export type CourseProgress = { courseId: string; lessons: LessonProgress[] };
+/** Resumo por curso: só aulas visíveis no catálogo; cursos sem progresso não aparecem. */
+export type CourseSummary = { courseId: string; lessons: number; completed: number; started: number; lastWatchedAtMs: number | null };
+export type LastWatched = { courseId: string; lessonId: string; positionS: number; durationS: number | null; atMs: number };
+
+export type Streak = { current: number; best: number; todayMet: boolean; atRisk: boolean };
+export type DayStat = { day: string; watchedMs: number; goalMet: boolean };
+export type AchievementState = { id: string; unlockedAtMs: number | null; day: string | null };
+export type StudyStats = {
+  today: string;
+  todayWatchedMs: number;
+  goalMs: number;
+  goalMet: boolean;
+  streak: Streak;
+  totalWatchedMs: number;
+  xp: number;
+  level: number;
+  levelXp: number;
+  nextLevelXp: number;
+  recentDays: DayStat[];
+  achievements: AchievementState[];
+};
+
+/** Fuso do app para o backend (minutos que se somam à hora local para obter UTC). */
+export const tzOffsetMin = (): number => new Date().getTimezoneOffset();
+
 export class AppError extends Error {
   constructor(
     public code: string,
@@ -221,12 +295,21 @@ export const api = {
   catalogCourse: (courseId: string) => call<CourseDetail>("catalog_course", { courseId }),
   driveStructure: (folderId: string | null) => call<DriveListing>("drive_structure", { folderId }),
   catalogPending: () => call<PendingItem[]>("catalog_pending"),
+  catalogUnavailable: () => call<UnavailableCourse[]>("catalog_unavailable"),
+  followedTrail: () => call<string | null>("trail_followed_get"),
+  setFollowedTrail: (slug: string | null) => call<string | null>("trail_follow_set", { slug }),
   playerLesson: (courseId: string, lessonId: string) => call<LessonContext>("player_lesson", { courseId, lessonId }),
   playerSource: (lessonId: string) => call<PlayerSource>("player_source", { lessonId }),
   playerDiagnose: (lessonId: string) => call<PlayerDiagnosis | null>("player_diagnose", { lessonId }),
   playerCachedRanges: (lessonId: string) => call<CachedRanges | null>("player_cached_ranges", { lessonId }),
   playerPrefs: () => call<PlayerPrefs>("player_prefs_get"),
   setPlayerPrefs: (prefs: PlayerPrefs) => call<PlayerPrefs>("player_prefs_set", { prefs }),
+  progressPulse: (pulse: PulseDto) => call<PulseOutcome>("progress_pulse", { pulse }),
+  progressCourse: (courseId: string) => call<CourseProgress>("progress_course", { courseId }),
+  progressLesson: (lessonId: string) => call<LessonProgress | null>("progress_lesson", { lessonId }),
+  progressLast: () => call<LastWatched | null>("progress_last"),
+  progressOverview: () => call<CourseSummary[]>("progress_overview"),
+  progressStudy: () => call<StudyStats>("progress_study", { tzOffsetMin: tzOffsetMin() }),
 };
 
 /**

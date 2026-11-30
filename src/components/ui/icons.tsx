@@ -171,3 +171,25 @@ export const ArrowLeftIcon = (p: P) => (
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 );
+
+// ---- Trilhas ----
+export const RouteIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7" />
+  </svg>
+);
+
+// ---- Progresso (Etapa 6.4) ----
+export const TrophyIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8" />
+  </svg>
+);
+
+// ---- Explorar (Etapa 7) ----
+export const CompassIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 3h18v18H3z" />
+    <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+  </svg>
+);

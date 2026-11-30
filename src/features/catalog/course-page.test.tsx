@@ -27,7 +27,14 @@ describe("página do curso", () => {
     const h1 = await openCourse("c-aurora");
     expect(h1).toHaveTextContent("Curso Aurora");
     const header = h1.closest("header")!;
-    expect(within(header).getByText("1")).toHaveClass("text-accent"); // "Curso 1"
+    expect(within(header).getByText("XF-001")).toHaveClass("text-accent"); // "Curso XF-001"
+    // Etapa 7: localização Área › Subárea (links), nível avaliado e "Faz parte de"
+    const loc = within(header).getByRole("navigation", { name: "Localização do curso" });
+    expect(within(loc).getByRole("link", { name: "Tecnologia e Programação" })).toHaveAttribute("href", "#/areas/tecnologia-e-programacao");
+    expect(within(loc).getByRole("link", { name: "Back-End Java" })).toBeInTheDocument();
+    expect(within(header).getByText("Iniciante")).toBeInTheDocument();
+    const part = screen.getByRole("heading", { name: "Faz parte de" }).closest("section")!;
+    expect(within(part).getByRole("link", { name: /Back-End Java e APIs/ })).toHaveTextContent("Obrigatório · etapa 2");
     expect(within(header).getByText("2 módulos · 5 aulas · 45 min · carga declarada 8 h")).toBeInTheDocument();
     // Título nunca é cortado (títulos longos quebram linha).
     expect(h1.className).not.toMatch(/truncate|line-clamp/);

@@ -15,6 +15,7 @@ const c = (driveId: string, title: string, number: string | null, h: number, pos
   materials: 0,
   durationMs: h * H,
   lessonsWithoutDuration: 0,
+  ordinal: 1,
 });
 const list = [
   c("a", "Curso Zênite", "10", 12, 3),

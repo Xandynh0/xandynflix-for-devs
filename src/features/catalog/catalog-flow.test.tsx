@@ -27,7 +27,7 @@ describe("catálogo: biblioteca, curso e estrutura do Drive", () => {
   it("busca sem acentos/maiúsculas, mostra vazio e limpa", async () => {
     render(<App />);
     await screen.findByText("4 cursos");
-    const search = screen.getByRole("searchbox", { name: "Buscar cursos" });
+    const search = screen.getByRole("searchbox", { name: "Buscar cursos, trilhas e áreas" });
     fireEvent.change(search, { target: { value: "orbita" } });
     expect(await screen.findByText("1 de 4 cursos")).toBeInTheDocument();
     expect(await courseTitles()).toEqual(["Curso Órbita Baixa"]);
@@ -93,11 +93,11 @@ describe("catálogo: biblioteca, curso e estrutura do Drive", () => {
   it("voltar para a biblioteca preserva a busca", async () => {
     render(<App />);
     await screen.findByText("4 cursos");
-    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar cursos" }), { target: { value: "aurora" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar cursos, trilhas e áreas" }), { target: { value: "aurora" } });
     fireEvent.click(await screen.findByRole("link", { name: /Curso Aurora/ }));
     await screen.findByRole("heading", { level: 1, name: "Curso Aurora" });
     fireEvent.click(screen.getByRole("button", { name: "Voltar à biblioteca" }));
-    const search = await screen.findByRole("searchbox", { name: "Buscar cursos" });
+    const search = await screen.findByRole("searchbox", { name: "Buscar cursos, trilhas e áreas" });
     expect(search).toHaveValue("aurora");
     expect(await courseTitles()).toEqual(["Curso Aurora"]);
   });

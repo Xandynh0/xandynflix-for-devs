@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Button } from "../../components/ui/Button";
-import { ArrowLeftIcon, ChevronRightIcon, PlayIcon } from "../../components/ui/icons";
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, PlayIcon } from "../../components/ui/icons";
+import { ProgressBar } from "../../components/ui/ProgressBar";
 import { ErrorState, Skeleton } from "../../components/ui/states";
 import { Notice, Tag } from "../../components/ui/Surface";
 import { formatBytes, formatDuration } from "../../lib/format";
 import { toAppError, type LessonView, type MaterialGroupView, type MaterialView, type ModuleView } from "../../lib/ipc";
 import { firstLesson } from "../home/featured";
 import { CourseCover } from "./CourseCover";
+import { CourseLevel, CourseLocation, PartOf } from "./CourseKnowledge";
 import { courseViewState, type FromPlayer } from "./courseViewState";
 import { MATERIAL_LABEL, plural, TAG_LABEL } from "./labels";
 import { useCourse } from "./useCatalog";
+import { continueLesson, courseCounts, lessonRatio, lessonStatus, moduleCounts, percent, toMap, type ProgressMap } from "../progress/progress";
+import { useCourseProgress } from "../progress/useProgress";
 
 const scroller = () => document.querySelector("main");
 
@@ -26,6 +30,7 @@ export function CoursePage() {
   const nav = useNavigate();
   const loc = useLocation();
   const detail = useCourse(courseId);
+  const progressMap = toMap(useCourseProgress(courseId).data);
   // Voltando do player: módulos que estavam abertos + o caminho até a aula que estava tocando.
   const fromPlayer = (loc.state as { fromPlayer?: FromPlayer } | null)?.fromPlayer;
   const [open, setOpen] = useState<Set<string> | null>(() => {
@@ -55,7 +60,10 @@ export function CoursePage() {
     void row?.scrollIntoView?.({ block: "center" });
   }, [detail.data, courseId, fromPlayer]);
 
-  const back = () => ((loc.state as { fromLibrary?: boolean } | null)?.fromLibrary ? nav(-1) : nav("/"));
+  // Origem da navegação: biblioteca (volta no histórico) ou uma trilha (volta para a trilha).
+  const origin = loc.state as { fromLibrary?: boolean; fromTrail?: { slug: string; name: string } } | null;
+  const fromTrail = origin?.fromTrail;
+  const back = () => (fromTrail ? nav(`/trilhas/${fromTrail.slug}`) : origin?.fromLibrary ? nav(-1) : nav("/"));
   const allIds = (mods: ModuleView[]): string[] => mods.flatMap((m) => [m.driveId, ...allIds(m.modules)]);
 
   return (
@@ -63,7 +71,7 @@ export function CoursePage() {
       {/* Conteúdo limitado a 1152 px e centralizado na área à direita da sidebar (telas grandes). */}
       <div className="mx-auto max-w-6xl">
       <Button variant="ghost" size="sm" className="-ml-3" icon={<ArrowLeftIcon width={16} height={16} />} onClick={back}>
-        Voltar à biblioteca
+        {fromTrail ? `Voltar à trilha ${fromTrail.name}` : "Voltar à biblioteca"}
       </Button>
 
       {detail.isPending && (
@@ -99,20 +107,25 @@ export function CoursePage() {
           courseId: course.driveId,
           current: fromPlayer?.lessonId ?? null,
           remember: (lessonId) => courseViewState.set(course.driveId, { open: [...expanded], scrollTop: scroller()?.scrollTop ?? 0, lessonId }),
+          progress: progressMap,
         };
-        const start = course.lessons > 0 ? firstLesson(detail.data) : null;
+        const first = course.lessons > 0 ? firstLesson(detail.data) : null;
+        const counts = courseCounts(detail.data, progressMap);
+        const allDone = counts.total > 0 && counts.completed === counts.total;
+        const resume = allDone ? null : continueLesson(detail.data, progressMap);
+        const start = resume ?? first;
+        const startLabel = allDone ? "Assistir de novo" : resume ? "Continuar curso" : "Começar curso";
         return (
           <>
             <header className="@container mt-4 max-w-6xl border border-border bg-surface">
               <div className="grid @3xl:grid-cols-[minmax(0,1fr)_minmax(0,40%)]">
                 <div className="flex min-w-0 flex-col justify-center p-6 @3xl:p-8">
-                  <p className="font-data text-micro uppercase text-fg-subtle">
-                    Curso{course.number && <span className="text-accent"> {course.number}</span>}
-                  </p>
+                  <CourseLocation course={course} />
                   <h1 className="font-display mt-3 text-[clamp(1.75rem,2.8vw,2.75rem)] leading-[1.05] tracking-[-0.025em] text-fg [overflow-wrap:anywhere]">
                     {course.title}
                   </h1>
-                  <p className="font-data mt-4 text-meta text-fg-muted tabular-nums">
+                  <p className="font-data mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-fg-muted tabular-nums">
+                    <CourseLevel course={course} />
                     {[
                       course.modules ? plural(course.modules, "módulo", "módulos") : null,
                       plural(course.lessons, "aula", "aulas"),
@@ -130,6 +143,22 @@ export function CoursePage() {
                       Este curso não tem aulas disponíveis para assistir.
                     </Notice>
                   )}
+                  {counts.started > 0 && (
+                    <div className="mt-5 max-w-md">
+                      <p className="font-data flex items-center gap-2 text-meta tabular-nums text-fg-muted">
+                        {allDone && <Tag tone="success">Concluído</Tag>}
+                        <span>
+                          {counts.completed} de {plural(counts.total, "aula concluída", "aulas concluídas")} · {percent(counts.completed, counts.total)}%
+                        </span>
+                      </p>
+                      <ProgressBar
+                        className="mt-2"
+                        value={counts.total ? counts.completed / counts.total : 0}
+                        label="Progresso do curso"
+                        valueText={`${counts.completed} de ${counts.total} aulas concluídas`}
+                      />
+                    </div>
+                  )}
                   {start && (
                     <div className="mt-6">
                       <Button
@@ -141,7 +170,7 @@ export function CoursePage() {
                           nav(watchPath(course.driveId, start.driveId));
                         }}
                       >
-                        Começar curso
+                        {startLabel}
                       </Button>
                     </div>
                   )}
@@ -151,6 +180,8 @@ export function CoursePage() {
                 </div>
               </div>
             </header>
+
+            <PartOf course={course} />
 
             {modules.length > 0 && (
               <div className="mt-10 flex max-w-6xl items-end justify-between border-b border-border pb-3">
@@ -189,7 +220,7 @@ export function CoursePage() {
   );
 }
 
-type Watch = { courseId: string; current: string | null; remember: (lessonId: string) => void };
+type Watch = { courseId: string; current: string | null; remember: (lessonId: string) => void; progress: ProgressMap };
 
 function ModuleSection({
   m,
@@ -206,6 +237,8 @@ function ModuleSection({
 }) {
   const isOpen = expanded.has(m.driveId);
   const bodyId = `mod-${m.driveId}`;
+  const mc = moduleCounts(m, watch.progress);
+  const modDone = mc.total > 0 && mc.completed === mc.total;
   return (
     <section className={`border-b border-border ${depth > 0 ? "ml-6 border-l pl-4" : ""}`} aria-label={`Módulo ${m.number ?? ""} ${m.title}`.replace(/\s+/g, " ").trim()}>
       <h3>
@@ -222,6 +255,19 @@ function ModuleSection({
             {m.number && <span className={`mt-1.5 text-[22px] tabular-nums ${isOpen ? "text-fg" : "text-fg-muted"}`}>{m.number}</span>}
           </span>
           <span className="min-w-0 flex-1 text-[15px] font-bold text-fg [overflow-wrap:anywhere]">{m.title}</span>
+          {modDone ? (
+            <span className="font-data flex shrink-0 items-center gap-1.5 text-meta text-success">
+              <CheckIcon width={14} height={14} aria-hidden="true" />
+              Concluído
+            </span>
+          ) : (
+            mc.started > 0 && (
+              <span className="font-data shrink-0 text-meta tabular-nums text-fg-muted">
+                {mc.completed}/{mc.total}
+                <span className="sr-only"> aulas concluídas</span>
+              </span>
+            )
+          )}
           <span className="font-data shrink-0 text-meta text-fg-subtle tabular-nums">
             {[plural(m.lessonCount, "aula", "aulas"), m.durationMs > 0 ? formatDuration(m.durationMs) : null].filter(Boolean).join(" · ")}
           </span>
@@ -251,6 +297,10 @@ function LessonList({ lessons, watch }: { lessons: LessonView[]; watch: Watch })
     <ol className="mt-1">
       {lessons.map((l) => {
         const returned = watch.current === l.driveId;
+        const lp = watch.progress.get(l.driveId);
+        const status = lessonStatus(lp);
+        const ratio = lessonRatio(lp, l.durationMs);
+        const statusText = status === "completed" ? ", concluída" : status === "started" ? `, ${Math.round(ratio * 100)}% assistida` : "";
         return (
           <li
             key={l.driveId}
@@ -262,7 +312,7 @@ function LessonList({ lessons, watch }: { lessons: LessonView[]; watch: Watch })
             <Link
               to={watchPath(watch.courseId, l.driveId)}
               onClick={() => watch.remember(l.driveId)}
-              aria-label={`Assistir ${l.number ? `aula ${l.number}: ` : ""}${l.title}`}
+              aria-label={`Assistir ${l.number ? `aula ${l.number}: ` : ""}${l.title}${statusText}`}
               className="group flex items-baseline gap-4 px-3 py-3 transition-fast hover:bg-surface-raised"
             >
               <span className="font-data w-[3.75rem] shrink-0 text-meta tabular-nums text-fg-subtle">{l.number ?? ""}</span>
@@ -273,11 +323,17 @@ function LessonList({ lessons, watch }: { lessons: LessonView[]; watch: Watch })
                     {TAG_LABEL[t] ?? t}
                   </Tag>
                 ))}
+                {status === "started" && <ProgressBar size="xs" className="mt-2 max-w-48" value={ratio} label={`Progresso da aula ${l.title}`} />}
               </span>
               <span className="font-data shrink-0 text-meta tabular-nums text-fg-subtle">{l.durationMs != null ? formatDuration(l.durationMs) : "—"}</span>
+              {status === "completed" ? (
+                <CheckIcon width={14} height={14} aria-hidden="true" className="shrink-0 self-center text-success" />
+              ) : (
+                <span aria-hidden="true" className="w-3.5 shrink-0" />
+              )}
               <span className="flex shrink-0 items-center gap-1.5 self-center text-xs font-bold text-fg-muted transition-fast group-hover:text-accent group-focus-visible:text-accent">
                 <PlayIcon width={12} height={12} />
-                Assistir
+                {status === "started" ? "Continuar" : "Assistir"}
               </span>
             </Link>
             {l.attachments.length > 0 && (

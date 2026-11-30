@@ -20,6 +20,9 @@ import { formatClock } from "../../lib/format";
 import { api, PLAYBACK_RATES, toAppError, type LessonContext, type PlayerPrefs, type PlayerSource, type RetryHint } from "../../lib/ipc";
 import { useAuthStatus, useReconnect } from "../auth/useAuth";
 import { emitPlaybackEvent, pos, toErrorCode } from "./playbackEvents";
+import { usePulseReporter } from "./progressReporter";
+import { resumePosition } from "../progress/progress";
+import { useLessonProgress } from "../progress/useProgress";
 import { Slider } from "./Slider";
 import { usePlayerPrefs } from "./usePlayerPrefs";
 
@@ -126,6 +129,31 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
   const base = useCallback(() => ({ at: Date.now(), courseId, lessonId, positionS: pos(video.current?.currentTime ?? lastTime.current) }), [courseId, lessonId]);
 
   const p: PlayerPrefs = prefs ?? { volume: 1, muted: false, rate: 1 };
+
+  // ---- progresso (Etapa 6): só o estado real da reprodução vai para o backend ----
+  usePulseReporter(video, courseId, lessonId, error !== null || recovering !== null);
+
+  // Retomada: abre na última posição salva (perto do início ou do fim, começa do zero).
+  const saved = useLessonProgress(lessonId);
+  const resumeChecked = useRef(false);
+  const [resumedFrom, setResumedFrom] = useState<number | null>(null);
+  useEffect(() => {
+    if (resumeChecked.current || !saved.isSuccess) return;
+    resumeChecked.current = true;
+    const target = resumePosition(saved.data, ctx.lesson.durationMs ? ctx.lesson.durationMs / 1000 : null);
+    const v = video.current;
+    if (target == null || !v) return;
+    if (Number.isFinite(v.duration) && v.duration > 0) {
+      if (v.currentTime >= 3) return; // o usuário já moveu: não puxa de volta
+      v.currentTime = target;
+    } else resumeAt.current = Math.max(resumeAt.current, target);
+    setResumedFrom(target);
+  }, [saved.isSuccess, saved.data, ctx.lesson.durationMs]);
+  useEffect(() => {
+    if (resumedFrom == null) return;
+    const id = setTimeout(() => setResumedFrom(null), 4000);
+    return () => clearTimeout(id);
+  }, [resumedFrom]);
 
   /**
    * Toda falha passa por aqui. Decide: nova tentativa agendada (recuperável e com orçamento),
@@ -644,6 +672,11 @@ export function VideoPlayer({ lessonId, ctx, fullscreen, onToggleFullscreen, onE
               </span>
             )}
           </div>
+        </div>
+      )}
+      {resumedFrom != null && !error && !recovering && (
+        <div className="pointer-events-none absolute left-4 top-4" role="status" aria-live="polite">
+          <p className="font-data border-l-[3px] border-accent bg-surface px-3 py-2 text-meta tabular-nums text-fg shadow-pop">Continuando de {formatClock(resumedFrom)}</p>
         </div>
       )}
       {uncachedNotice && !recovering && (

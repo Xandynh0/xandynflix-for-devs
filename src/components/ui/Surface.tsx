@@ -33,18 +33,19 @@ export function Eyebrow({ children, index, className = "" }: { children: ReactNo
   );
 }
 
-type TagTone = "neutral" | "accent" | "brand" | "warning";
+type TagTone = "neutral" | "accent" | "brand" | "warning" | "success";
 const tagTones: Record<TagTone, string> = {
   neutral: "border border-border-strong text-fg-muted",
   accent: "bg-accent text-accent-fg",
   brand: "bg-brand text-brand-fg",
   warning: "border border-warning/60 text-warning",
+  success: "border border-success/60 text-success",
 };
 
 /** Selo pequeno (marcadores de aula, tipos de material, contadores). */
 export function Tag({ children, tone = "neutral", className = "" }: { children: ReactNode; tone?: TagTone; className?: string }) {
   return (
-    <span className={`font-data inline-flex h-5 items-center px-1.5 text-micro font-semibold uppercase leading-none tracking-[0.08em] ${tagTones[tone]} ${className}`}>
+    <span className={`font-data inline-flex h-5 shrink-0 items-center whitespace-nowrap px-1.5 text-micro font-semibold uppercase leading-none tracking-[0.08em] ${tagTones[tone]} ${className}`}>
       {children}
     </span>
   );
