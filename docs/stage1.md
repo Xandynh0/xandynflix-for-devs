@@ -71,6 +71,8 @@ npm run dev              # só a interface no navegador, com backend simulado
 - `npm run check:tokens` (também dentro de `npm run verify` e testado em `vitest`)
   rejeita hex, `rgb()/oklch()/…`, cores arbitrárias e a paleta padrão do Tailwind.
 - Fonte Manrope empacotada localmente (funciona offline; CSP sem CDNs).
+  *Nota posterior: substituída na Etapa 5 por Archivo Variable e JetBrains Mono, também
+  empacotadas localmente (ver `stage5-plan.md`).*
 - Animações discretas e desligadas com `prefers-reduced-motion`.
 - CSP de produção restrita: `script-src 'self'`, mídia e `fetch` só para `127.0.0.1`.
 
