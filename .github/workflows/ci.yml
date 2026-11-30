@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Windows runners: the app targets Windows (WebView2, Windows keyring backend) and was only
+# validated there. No secrets are used: every test runs against mocked Drive APIs, in-memory or
+# temporary SQLite databases, and the simulated frontend backend.
+jobs:
+  frontend:
+    name: Frontend (typecheck, tokens, Vitest, build)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # No version is pinned in the repository; 22 is the LTS matching @types/node 22.
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check:tokens
+      - run: npm test
+      - run: npm run build
+
+  rust:
+    name: Rust (cargo test --workspace)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # src-tauri's tauri.conf.json points to ../dist; build the frontend first so the Tauri
+      # crate always finds it, whatever mode `generate_context!` compiles in.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo test --workspace --locked
