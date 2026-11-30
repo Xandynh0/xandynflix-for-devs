@@ -47,6 +47,10 @@ pub struct CourseCard {
     pub duration_ms: i64,
     /// Aulas sem duração conhecida no Drive.
     pub lessons_without_duration: i64,
+    /// Ordem do curso entre os cursos VISÍVEIS com o mesmo número (1 = primeiro pela posição no
+    /// catálogo). Distingue números repetidos: o 2º curso "31" é o ordinal 2 (capa XF-031B e
+    /// categoria própria). Cursos sem número: 1.
+    pub ordinal: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -260,7 +264,15 @@ impl Tree {
             materials: acc.2,
             duration_ms: duration,
             lessons_without_duration: acc.3,
+            ordinal: 1,
         }
+    }
+
+    /// Ordinal de `n` entre os cursos visíveis com o mesmo número (posição, depois id).
+    fn ordinal(visible: &[&ViewNode], n: &ViewNode) -> i64 {
+        let Some(num) = n.number.as_deref() else { return 1 };
+        let key = |x: &ViewNode| (x.position, x.drive_id.clone());
+        1 + visible.iter().filter(|o| o.number.as_deref() == Some(num) && key(o) < key(n)).count() as i64
     }
 
     /// Cursos visíveis: não ocultos, sem ancestral oculto.
@@ -330,14 +342,19 @@ impl Store {
     /// Cursos visíveis da biblioteca, na ordem do catálogo.
     pub fn catalog_courses(&self, root_id: i64) -> Result<Vec<CourseCard>> {
         let t = self.catalog_tree(root_id)?;
-        Ok(t.visible_courses().into_iter().map(|n| t.card(n)).collect())
+        let visible = t.visible_courses();
+        Ok(visible
+            .iter()
+            .map(|n| CourseCard { ordinal: Tree::ordinal(&visible, n), ..t.card(n) })
+            .collect())
     }
 
     /// Detalhe de um curso visível (None se não existir, estiver oculto ou removido).
     pub fn catalog_course(&self, root_id: i64, course_id: &str) -> Result<Option<CourseDetail>> {
         let t = self.catalog_tree(root_id)?;
-        let Some(n) = t.visible_courses().into_iter().find(|n| n.drive_id == course_id) else { return Ok(None) };
-        let card = t.card(n);
+        let visible = t.visible_courses();
+        let Some(n) = visible.iter().copied().find(|n| n.drive_id == course_id) else { return Ok(None) };
+        let card = CourseCard { ordinal: Tree::ordinal(&visible, n), ..t.card(n) };
         let (lessons, materials, groups, modules) = t.contents(&n.drive_id);
         Ok(Some(CourseDetail { course: card, lessons, modules, materials, groups }))
     }

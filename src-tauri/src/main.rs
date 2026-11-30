@@ -42,6 +42,9 @@ fn main() {
             commands::catalog::catalog_course,
             commands::catalog::drive_structure,
             commands::catalog::catalog_pending,
+            commands::catalog::catalog_unavailable,
+            commands::catalog::trail_followed_get,
+            commands::catalog::trail_follow_set,
             commands::player::player_lesson,
             commands::player::player_source,
             commands::player::player_diagnose,
@@ -62,6 +65,12 @@ fn main() {
             commands::settings::cache_usage,
             commands::settings::cache_clear,
             commands::settings::app_info,
+            commands::progress::progress_pulse,
+            commands::progress::progress_course,
+            commands::progress::progress_lesson,
+            commands::progress::progress_last,
+            commands::progress::progress_overview,
+            commands::progress::progress_study,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o XandynFlix");

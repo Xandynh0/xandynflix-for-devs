@@ -24,7 +24,10 @@ impl From<anyhow::Error> for CmdError {
 
 impl From<estudos_store::StoreError> for CmdError {
     fn from(e: estudos_store::StoreError) -> Self {
-        Self::new("database", e.to_string())
+        match e {
+            estudos_store::StoreError::Invalid(m) => Self::new("invalid", m),
+            other => Self::new("database", other.to_string()),
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 
 use crate::error::{CmdError, CmdResult};
 use crate::state::AppState;
-use estudos_store::{CourseCard, CourseDetail, DriveListing, PendingItem};
+use estudos_store::{CourseCard, CourseDetail, DriveListing, PendingItem, UnavailableCourse};
 use tauri::State;
 
 fn root_id(state: &AppState) -> CmdResult<Option<i64>> {
@@ -16,6 +16,27 @@ pub fn catalog_courses(state: State<'_, AppState>) -> CmdResult<Vec<CourseCard>>
         Some(id) => Ok(state.store.catalog_courses(id)?),
         None => Ok(vec![]),
     }
+}
+
+/// Cursos que existem no Drive, mas estão sem vídeos (ocultos do catálogo): só os números.
+#[tauri::command]
+pub fn catalog_unavailable(state: State<'_, AppState>) -> CmdResult<Vec<UnavailableCourse>> {
+    match root_id(&state)? {
+        Some(id) => Ok(state.store.catalog_unavailable(id)?),
+        None => Ok(vec![]),
+    }
+}
+
+/// Trilha seguida (slug) ou nenhuma. Leitura de configuração; não toca no progresso.
+#[tauri::command]
+pub fn trail_followed_get(state: State<'_, AppState>) -> CmdResult<Option<String>> {
+    Ok(state.store.followed_trail()?)
+}
+
+/// Segue uma trilha (substitui a atual) ou deixa de seguir (`slug` nulo). Só grava a configuração.
+#[tauri::command]
+pub fn trail_follow_set(state: State<'_, AppState>, slug: Option<String>) -> CmdResult<Option<String>> {
+    Ok(state.store.set_followed_trail(slug.as_deref())?)
 }
 
 #[tauri::command]

@@ -20,6 +20,7 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
     ("init", include_str!("migrations/0001_init.sql")),
     ("catalog", include_str!("migrations/0002_catalog.sql")),
     ("classification", include_str!("migrations/0003_classification.sql")),
+    ("progress", include_str!("migrations/0004_progress.sql")),
 ];
 
 pub mod catalog;
@@ -31,8 +32,18 @@ pub use catalog_view::{
     PendingItem, PENDING_CATEGORIES,
 };
 
+pub mod knowledge;
+pub use knowledge::{UnavailableCourse, FOLLOWED_TRAIL_KEY};
+
 pub mod player_view;
 pub use player_view::{LessonContext, LessonRef, ModuleRef, PlayableMedia};
+
+pub mod study_time;
+
+pub mod gamification;
+
+pub mod progress;
+pub use progress::{AchievementState, CourseProgress, CourseSummary, DayStat, GameEvent, LastWatched, LessonProgress, PulseInput, PulseOutcome, StudyRaw, StudyStats};
 
 pub mod classification;
 pub use classification::{CatalogNodeRow, ClassificationOutcome, ClassificationRun, Staleness, Trigger};
@@ -55,6 +66,9 @@ pub enum StoreError {
     Value { key: String, source: serde_json::Error },
     #[error("E/S: {0}")]
     Io(#[from] std::io::Error),
+    /// Pedido inconsistente vindo da interface (ex.: aula fora do curso, sessão de outra aula).
+    #[error("{0}")]
+    Invalid(String),
 }
 
 pub type Result<T> = std::result::Result<T, StoreError>;

@@ -82,7 +82,8 @@ fn migration_v2_to_v3_preserves_data() {
         s.set_setting("cache_limit_bytes", &5u64).unwrap();
         assert_eq!(s.schema_version().unwrap(), 2);
     }
-    let (s, r) = Store::open(&path).unwrap();
+    // Só até a v3: este teste cobre o salto v2 → v3 (o v3 → v4 está em tests/progress.rs).
+    let (s, r) = Store::open_with_migrations(&path, &estudos_store::MIGRATIONS[..3]).unwrap();
     assert_eq!((r.from_version, r.to_version), (2, 3));
     assert!(r.backup.as_ref().unwrap().exists(), "backup antes de migrar");
     let root = s.active_root().unwrap().unwrap();
