@@ -35,3 +35,9 @@ coverage/
 *.tmp.*
 # Imagens de terceiros e referências locais (capa provisória, mockups): nunca no repositório público
 assets/
+# Metadados do sistema operacional
+Thumbs.db
+desktop.ini
+.DS_Store
+# Configuração local do Claude Code (pode conter permissões/caminhos da máquina)
+.claude/settings.local.json
