@@ -198,7 +198,9 @@ No test touches a real Google account or the user's database.
 **Continuous integration:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs
 `npm run typecheck`, `npm run check:tokens`, `npm test`, `npm run build` and
 `cargo test --workspace --locked` on `windows-latest` for every push to `main` and every pull
-request. It uses no secrets.
+request. It uses no secrets. One privacy test (it scans the knowledge, trail and cover data for real
+course titles) needs the private course inventory, which is never committed; it runs only on the
+author's machine and is reported as skipped elsewhere, including CI.
 
 ## Validation results
 
@@ -208,7 +210,7 @@ request. It uses no secrets.
 |---|---|
 | `npm run typecheck` | passed |
 | `npm run check:tokens` | passed |
-| `npm test` | **219 / 219** tests, 24 files |
+| `npm test` | **219 / 219** tests, 24 files (on a clean clone: 218 passed, 1 skipped — see CI note above) |
 | frontend production build | passed (warning: main chunk 530 kB) |
 | `cargo test --workspace` | **138 / 138** tests |
 | `npm audit --omit=dev` | 0 vulnerabilities |
